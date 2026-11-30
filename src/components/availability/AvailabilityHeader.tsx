@@ -15,9 +15,8 @@ import {
   formatTimestamp,
   isDeadlinePassed,
 } from "@/lib/week-utils";
+import { AppNav } from "@/components/layout/AppNav";
 import { WeekSelector } from "./WeekSelector";
-import { ViewModeToggle, type AppViewMode } from "./ViewModeToggle";
-
 type AvailabilityHeaderProps = {
   employee: Employee;
   weekId: string;
@@ -26,8 +25,6 @@ type AvailabilityHeaderProps = {
   savedAt: string | null;
   weekClosed: boolean;
   deadlineOverrideStatus: DeadlineOverrideStatus;
-  viewMode: AppViewMode;
-  onViewModeChange: (mode: AppViewMode) => void;
   onPrevWeek: () => void;
   onNextWeek: () => void;
   onRequestUnlock?: () => void;
@@ -89,8 +86,6 @@ export function AvailabilityHeader({
   savedAt,
   weekClosed,
   deadlineOverrideStatus,
-  viewMode,
-  onViewModeChange,
   onPrevWeek,
   onNextWeek,
   onRequestUnlock,
@@ -128,7 +123,7 @@ export function AvailabilityHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <ViewModeToggle mode={viewMode} onChange={onViewModeChange} />
+            <AppNav />
             <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1">
               <UserRound className="h-3.5 w-3.5 text-slate-400" aria-hidden />
               <div className="leading-tight">

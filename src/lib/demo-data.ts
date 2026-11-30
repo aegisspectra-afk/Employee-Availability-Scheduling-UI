@@ -10,6 +10,7 @@ import {
   getMonthFromWeekId,
 } from "./requirements";
 import { getWeekId, shiftWeek } from "./week-utils";
+import { createInitialScheduling } from "./scheduling/demo-data";
 
 /** Demo week: close to weekly targets but not automatically complete. */
 export function createDemoEntries(): AvailabilityEntry[] {
@@ -106,6 +107,7 @@ export function createInitialState(): PersistedState {
     weeks,
     previousWeekTemplate: createPreviousWeekTemplate(),
     policy: { ...DEFAULT_SYSTEM_POLICY },
+    scheduling: createInitialScheduling(currentWeekId),
   };
 }
 

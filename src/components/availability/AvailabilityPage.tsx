@@ -11,8 +11,6 @@ import { SubmissionDialog } from "./SubmissionDialog";
 import { UnlockRequestDialog } from "./UnlockRequestDialog";
 import { SubmissionSuccess } from "./SubmissionSuccess";
 import { LoadingSkeleton } from "./LoadingSkeleton";
-import { ManagerPreview } from "./ManagerPreview";
-import type { AppViewMode } from "./ViewModeToggle";
 import { Toast } from "./Toast";
 
 export function AvailabilityPage() {
@@ -37,7 +35,6 @@ export function AvailabilityPage() {
     saveDraft,
     submitAvailability,
     requestDeadlineOverride,
-    approveDeadlineOverride,
     reopenForEdit,
     goToWeek,
     resetDemo,
@@ -47,8 +44,6 @@ export function AvailabilityPage() {
   const [unlockDialogOpen, setUnlockDialogOpen] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [successAt, setSuccessAt] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<AppViewMode>("employee");
-
   if (!isHydrated || !state || !currentWeek || !summary) {
     return <LoadingSkeleton />;
   }
@@ -85,8 +80,6 @@ export function AvailabilityPage() {
         savedAt={currentWeek.savedAt}
         weekClosed={weekClosed}
         deadlineOverrideStatus={overrideStatus}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
         onPrevWeek={() => goToWeek(-1)}
         onNextWeek={() => goToWeek(1)}
         onRequestUnlock={() => setUnlockDialogOpen(true)}
@@ -119,7 +112,7 @@ export function AvailabilityPage() {
               <p className="font-semibold">מועד ההגשה עבר</p>
               <p className="mt-0.5 text-rose-700/90">
                 {overrideStatus === "pending"
-                  ? "הבקשה לפתיחת אילוץ ממתינה לאישור מנהל. עברו לתצוגת מתכנן כדי לאשר."
+                  ? "הבקשה לפתיחת אילוץ ממתינה לאישור מנהל."
                   : "לחצו על תג המועד בכותרת כדי לבקש מהמנהל לפתוח אילוץ — ואז תוכלו למלא ולשלוח זמינות."}
               </p>
             </div>
@@ -145,24 +138,7 @@ export function AvailabilityPage() {
           </div>
         )}
 
-        {viewMode === "manager" ? (
-          <ManagerPreview
-            employee={state.employee}
-            weekId={currentWeek.weekId}
-            entries={currentWeek.entries}
-            notes={currentWeek.notes ?? ""}
-            summary={summary}
-            submissionStatus={currentWeek.submissionStatus}
-            submittedAt={currentWeek.submittedAt}
-            deadlineOverrideStatus={overrideStatus}
-            deadlineOverrideNote={currentWeek.deadlineOverrideNote ?? ""}
-            deadlineOverrideRequestedAt={
-              currentWeek.deadlineOverrideRequestedAt
-            }
-            onApproveUnlock={approveDeadlineOverride}
-          />
-        ) : (
-          <>
+        <>
             <AvailabilityGrid
               weekId={currentWeek.weekId}
               entries={currentWeek.entries}
@@ -188,8 +164,7 @@ export function AvailabilityPage() {
               deadlineLocked={deadlineLocked}
               isReadOnly={isReadOnly}
             />
-          </>
-        )}
+        </>
 
         <footer className="pb-8 pt-2 text-center text-xs text-slate-400">
           דמו לתצוגה בלבד · אין שליחה אמיתית · G1

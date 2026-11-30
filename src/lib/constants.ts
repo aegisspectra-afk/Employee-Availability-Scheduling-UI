@@ -1,7 +1,7 @@
 import type { ShiftType } from "./types";
 
 export const STORAGE_KEY = "g1-availability-v1";
-export const STORAGE_VERSION = 6;
+export const STORAGE_VERSION = 7;
 
 /** Display-only demo — interactions work locally, nothing is really submitted. */
 export const IS_DISPLAY_DEMO = true;
@@ -21,14 +21,20 @@ export const DAYS = [
   { index: 6, label: "שבת", short: "ש׳" },
 ] as const;
 
+/**
+ * Single source of truth for shift hours — used by the availability form
+ * and by the G1 SmartShift scheduling board / fit engine.
+ */
 export const SHIFTS: {
   type: ShiftType;
   label: string;
   time: string;
+  startHour: number;
+  durationHours: number;
 }[] = [
-  { type: "morning", label: "בוקר", time: "07:00–15:00" },
-  { type: "afternoon", label: "צהריים", time: "15:00–23:00" },
-  { type: "night", label: "לילה", time: "23:00–07:00" },
+  { type: "morning", label: "בוקר", time: "05:00–13:00", startHour: 5, durationHours: 8 },
+  { type: "afternoon", label: "צהריים", time: "13:00–21:00", startHour: 13, durationHours: 8 },
+  { type: "night", label: "לילה", time: "21:00–05:00", startHour: 21, durationHours: 8 },
 ];
 
 export const EMPLOYEE = {

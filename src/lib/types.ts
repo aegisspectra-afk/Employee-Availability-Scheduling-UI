@@ -1,3 +1,5 @@
+import type { SchedulingState } from "./scheduling/types";
+
 export type AvailabilityStatus = "available" | "unavailable";
 
 export type ShiftType = "morning" | "afternoon" | "night";
@@ -112,4 +114,6 @@ export type PersistedState = {
   weeks: Record<string, WeekAvailability>;
   previousWeekTemplate: AvailabilityEntry[];
   policy: SystemPolicy;
+  /** G1 SmartShift — actual assignments + rule parameters (shared store). */
+  scheduling: SchedulingState;
 };
