@@ -13,7 +13,7 @@ import type {
 } from "@/lib/roster/types";
 import { ClockRange } from "./ClockRange";
 
-type ShiftSidePanelProps = {
+type ShiftDetailDialogProps = {
   state: RosterState;
   instance: ShiftInstance;
   onClose: () => void;
@@ -29,7 +29,7 @@ type ShiftSidePanelProps = {
   onSaveHeadcount: (requiredHeadcount: number) => string | null;
 };
 
-export function ShiftSidePanel({
+export function ShiftDetailDialog({
   state,
   instance,
   onClose,
@@ -39,7 +39,7 @@ export function ShiftSidePanel({
   onReplace,
   onSaveHours,
   onSaveHeadcount,
-}: ShiftSidePanelProps) {
+}: ShiftDetailDialogProps) {
   const titleId = useId();
   const unitName =
     state.units.find((unit) => unit.id === instance.unitId)?.nameHe ?? instance.unitId;
@@ -62,7 +62,11 @@ export function ShiftSidePanel({
       }
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = "";
+    };
   }, [onClose]);
 
   const run = (result: string | null) => {
@@ -75,18 +79,18 @@ export function ShiftSidePanel({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-start bg-slate-900/30">
+    <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
       <button
         type="button"
         aria-label="סגור פרטי משמרת"
-        className="absolute inset-0"
+        className="absolute inset-0 bg-slate-900/40"
         onClick={onClose}
       />
-      <aside
+      <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 flex h-full w-[min(100%,24rem)] flex-col overflow-hidden border-l border-slate-200 bg-white shadow-2xl"
+        className="relative z-10 flex max-h-[min(88vh,calc(100dvh-8.5rem))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
           <div>
@@ -111,7 +115,7 @@ export function ShiftSidePanel({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3 pb-4">
           {error && (
             <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
               {error}
@@ -175,7 +179,7 @@ export function ShiftSidePanel({
               placeholder="חיפוש עובד לפי שם"
               className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
-            <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto">
+            <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
               {workers.map((worker) => (
                 <li key={worker.id}>
                   <button
@@ -250,7 +254,7 @@ export function ShiftSidePanel({
             </button>
           </section>
         </div>
-      </aside>
+      </div>
     </div>
   );
 }

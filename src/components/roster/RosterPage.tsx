@@ -29,7 +29,7 @@ import { ResetScheduleDialog } from "./ResetScheduleDialog";
 import { RosterBoard } from "./RosterBoard";
 import { ScheduleActionBar } from "./ScheduleActionBar";
 import { ShiftDialog, type ShiftDialogValue } from "./ShiftDialog";
-import { ShiftSidePanel } from "./ShiftSidePanel";
+import { ShiftDetailDialog } from "./ShiftDetailDialog";
 import { SpecialDutyBoard } from "./SpecialDutyBoard";
 import { SpecialShiftDialog, type SpecialShiftDialogValue } from "./SpecialShiftDialog";
 import { UnitWorkerRail, type WorkerFilter } from "./UnitWorkerRail";
@@ -563,7 +563,7 @@ export function RosterPage() {
       )}
 
       {openShift && (
-        <ShiftSidePanel
+        <ShiftDetailDialog
           key={`${openShift.id}-${openShift.updatedAt}-${openShift.requiredHeadcount}`}
           state={state}
           instance={openShift}
