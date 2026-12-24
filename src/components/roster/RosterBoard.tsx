@@ -164,7 +164,7 @@ function UnitBlock({
       <div
         key={`${unitId}-${startDate}`}
         className={[
-          "min-w-0 border-b border-slate-100 p-3",
+          "min-w-0 border-b border-slate-100 p-2",
           isWeekendDayIndex(dayIndex) ? "bg-slate-50/80" : "bg-white",
         ].join(" ")}
       >

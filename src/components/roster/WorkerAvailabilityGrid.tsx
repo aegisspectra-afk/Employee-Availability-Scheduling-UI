@@ -37,8 +37,8 @@ export function WorkerAvailabilityGrid({
       }}
     >
       <div role="row" className="contents">
-        <span role="columnheader" className="sr-only">
-          משמרת
+        <span role="columnheader" className="text-slate-400">
+          <span className="sr-only">משמרת</span>
         </span>
         {AVAILABILITY_COLUMNS.map((column) => (
           <span
