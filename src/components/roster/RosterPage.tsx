@@ -10,7 +10,6 @@ import {
 } from "react";
 import { format } from "date-fns";
 import { useRoster } from "@/hooks/useRoster";
-import { AppNav } from "@/components/layout/AppNav";
 import { WeekSelector } from "@/components/availability/WeekSelector";
 import { Toast } from "@/components/availability/Toast";
 import { RangeToggle, RANGE_SIZE, type BoardRange } from "@/components/schedule/RangeToggle";
@@ -274,7 +273,6 @@ export function RosterPage() {
                 </select>
               </label>
             </div>
-            <AppNav />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
