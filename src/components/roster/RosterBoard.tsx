@@ -35,6 +35,7 @@ type RosterBoardProps = {
   onOpenShift: (instance: ShiftInstance) => void;
   onDropWorker: (instanceId: string, workerId: string) => void;
   onCreate: (unitId: string, startDate: string) => void;
+  onAddSameType: (unitId: string, startDate: string, shiftType: ShiftType) => void;
   swapSourceInstanceId?: string | null;
 };
 
@@ -53,7 +54,22 @@ function instancesFor(
         !instance.cancelled,
     )
     .slice()
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    .sort((left, right) => {
+      if (left.source !== right.source) return left.source === "template" ? -1 : 1;
+      return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
+    });
+}
+
+function rowCountFor(
+  state: RosterState,
+  unitId: string,
+  dates: string[],
+  shiftType: ShiftType,
+): number {
+  return dates.reduce(
+    (max, startDate) => Math.max(max, instancesFor(state, unitId, startDate, shiftType).length),
+    0,
+  );
 }
 
 function ShiftCell({
@@ -143,6 +159,7 @@ export function RosterBoard({
   onOpenShift,
   onDropWorker,
   onCreate,
+  onAddSameType,
   swapSourceInstanceId = null,
 }: RosterBoardProps) {
   const dates = getWeekDates(weekId);
@@ -235,49 +252,62 @@ export function RosterBoard({
                 </span>
               </button>
               {!collapsed &&
-                visibleRows.map((shiftType) => (
-                  <div key={`${unit.id}-${shiftType}`} className="contents">
-                    <div
-                      className="sticky right-0 z-10 flex min-w-0 items-start border-b border-l border-slate-100 bg-white px-1.5 py-1.5 text-[11px] font-bold text-slate-800"
-                    >
-                      {SHIFT_TYPE_LABELS[shiftType]}
-                    </div>
-                    {dayIndexes.map((dayIndex) => {
-                      const startDate = format(dates[dayIndex], "yyyy-MM-dd");
-                      const instances = instancesFor(
-                        state,
-                        unit.id,
-                        startDate,
-                        shiftType,
-                      ).filter(
-                        (instance) => !shortageOnly || shortageIds.has(instance.id),
-                      );
-                      const current = startDate === today;
-                      return (
-                        <div
-                          key={`${unit.id}-${shiftType}-${startDate}`}
-                          className={[
-                            "min-w-0 border-b border-slate-100 p-1",
-                            current ? "bg-blue-50/60" : "bg-white",
-                          ].join(" ")}
-                        >
-                          {instances.length === 0 ? (
-                            shortageOnly ? (
-                              <span className="block min-h-8" />
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => onCreate(unit.id, startDate)}
-                                className="min-h-8 w-full rounded-md border border-dashed border-slate-200 text-[10px] text-slate-400"
-                              >
-                                אין משמרת
-                              </button>
-                            )
-                          ) : (
-                            <div className="space-y-1">
-                              {instances.map((instance) => (
+                visibleRows.flatMap((shiftType) => {
+                  const visibleDates = dayIndexes.map((dayIndex) =>
+                    format(dates[dayIndex], "yyyy-MM-dd"),
+                  );
+                  const rows = Math.max(1, rowCountFor(state, unit.id, visibleDates, shiftType));
+                  return Array.from({ length: rows }, (_, rowIndex) => (
+                    <div key={`${unit.id}-${shiftType}-${rowIndex}`} className="contents">
+                      <div className="sticky right-0 z-10 flex min-w-0 items-start border-b border-l border-slate-100 bg-white px-1.5 py-1.5 text-[11px] font-bold text-slate-800">
+                        {rowIndex === 0 && !shortageOnly ? (
+                          <button
+                            type="button"
+                            aria-label={`הוסף משמרת ${SHIFT_TYPE_LABELS[shiftType]} ל${unit.nameHe}`}
+                            onClick={() => {
+                              const startDate =
+                                visibleDates.find(
+                                  (date) =>
+                                    instancesFor(state, unit.id, date, shiftType).length > 0,
+                                ) ?? visibleDates[0];
+                              if (startDate) onAddSameType(unit.id, startDate, shiftType);
+                            }}
+                            className="text-right font-bold"
+                          >
+                            {SHIFT_TYPE_LABELS[shiftType]}
+                          </button>
+                        ) : (
+                          <span>
+                            {SHIFT_TYPE_LABELS[shiftType]}
+                            {rowIndex > 0 ? ` ${rowIndex + 1}` : ""}
+                          </span>
+                        )}
+                      </div>
+                      {dayIndexes.map((dayIndex) => {
+                        const startDate = format(dates[dayIndex], "yyyy-MM-dd");
+                        const instances = instancesFor(
+                          state,
+                          unit.id,
+                          startDate,
+                          shiftType,
+                        );
+                        const placed = instances[rowIndex];
+                        const instance =
+                          placed && (!shortageOnly || shortageIds.has(placed.id))
+                            ? placed
+                            : null;
+                        const current = startDate === today;
+                        return (
+                          <div
+                            key={`${unit.id}-${shiftType}-${rowIndex}-${startDate}`}
+                            className={[
+                              "min-w-0 border-b border-slate-100 p-1",
+                              current ? "bg-blue-50/60" : "bg-white",
+                            ].join(" ")}
+                          >
+                            {instance ? (
+                              <div className="space-y-1">
                                 <ShiftCell
-                                  key={instance.id}
                                   instance={instance}
                                   state={state}
                                   shortage={shortageIds.has(instance.id)}
@@ -285,14 +315,38 @@ export function RosterBoard({
                                   onOpenShift={onOpenShift}
                                   onDropWorker={onDropWorker}
                                 />
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
+                                {rowIndex === instances.length - 1 && !shortageOnly && (
+                                  <button
+                                    type="button"
+                                    aria-label={`הוסף משמרת ${SHIFT_TYPE_LABELS[shiftType]} ל${DAYS[dayIndex]?.label ?? startDate} ב${unit.nameHe}`}
+                                    onClick={() => onAddSameType(unit.id, startDate, shiftType)}
+                                    className="w-full rounded border border-dashed border-slate-200 px-1 py-0.5 text-[10px] text-slate-500"
+                                  >
+                                    הוסף
+                                  </button>
+                                )}
+                              </div>
+                            ) : rowIndex === 0 ? (
+                              shortageOnly ? (
+                                <span className="block min-h-8" />
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => onCreate(unit.id, startDate)}
+                                  className="min-h-8 w-full rounded-md border border-dashed border-slate-200 text-[10px] text-slate-400"
+                                >
+                                  אין משמרת
+                                </button>
+                              )
+                            ) : (
+                              <span className="block min-h-8" />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ));
+                })}
             </div>
           );
         })}

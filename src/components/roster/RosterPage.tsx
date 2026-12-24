@@ -74,6 +74,7 @@ export function RosterPage() {
     goToCurrentWeek,
     applyTemplates,
     createShift,
+    addSameTypeShift,
     editShift,
     cancelShift,
     applyStructure,
@@ -491,6 +492,14 @@ export function RosterPage() {
               showToast("העובד שובץ במשמרת");
             }}
             onCreate={(unitId, startDate) => setCreateTarget({ unitId, startDate })}
+            onAddSameType={(unitId, startDate, shiftType) => {
+              const error = addSameTypeShift(unitId, startDate, shiftType);
+              if (error) {
+                showToast(error, "error");
+                return;
+              }
+              showToast("נוספה משמרת נוספת לתאריך זה");
+            }}
           />
           <SpecialDutyBoard
             shifts={state.specialShifts ?? []}

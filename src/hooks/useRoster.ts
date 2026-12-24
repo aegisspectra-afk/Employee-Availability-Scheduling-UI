@@ -10,6 +10,7 @@ import {
   applyDayStructure,
   cancelInstance,
   cancelSpecialShift,
+  addShiftOfType,
   createManualInstance,
   createSpecialShift,
   moveAssignment,
@@ -119,6 +120,23 @@ export function useRoster() {
           ...input,
           nonce: `${Date.now()}`,
         });
+        if (!result.ok) {
+          resultError = result.error;
+          return withWeek;
+        }
+        return result.state;
+      });
+      return resultError;
+    },
+    [commit, weekId],
+  );
+
+  const addSameTypeShift = useCallback(
+    (unitId: string, startDate: string, shiftType: ShiftType) => {
+      let resultError: string | null = null;
+      commit((latest) => {
+        const withWeek = generateWeek(latest, weekIdFor(startDate, weekId));
+        const result = addShiftOfType(withWeek, unitId, startDate, shiftType);
         if (!result.ok) {
           resultError = result.error;
           return withWeek;
@@ -383,6 +401,7 @@ export function useRoster() {
     goToCurrentWeek,
     applyTemplates,
     createShift,
+    addSameTypeShift,
     editShift,
     cancelShift,
     applyStructure,

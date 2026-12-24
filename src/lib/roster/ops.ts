@@ -122,6 +122,79 @@ export function createManualInstance(
   };
 }
 
+function shiftsOfType(
+  state: RosterState,
+  unitId: string,
+  startDate: string,
+  shiftType: ShiftType,
+): ShiftInstance[] {
+  return state.instances
+    .filter(
+      (instance) =>
+        instance.unitId === unitId &&
+        instance.startDate === startDate &&
+        instance.shiftType === shiftType &&
+        !instance.cancelled,
+    )
+    .slice()
+    .sort((left, right) => {
+      if (left.source !== right.source) return left.source === "template" ? -1 : 1;
+      return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
+    });
+}
+
+/**
+ * Adds another dated shift of the same type. Hours start from the existing
+ * shift, or from that unit's template when the day has none. Templates stay unchanged.
+ */
+export function addShiftOfType(
+  state: RosterState,
+  unitId: string,
+  startDate: string,
+  shiftType: ShiftType,
+  now: string = new Date().toISOString(),
+): OpResult {
+  const existing = shiftsOfType(state, unitId, startDate, shiftType);
+  const source = existing[0];
+  const template = state.templates.find(
+    (item) =>
+      item.active &&
+      item.unitId === unitId &&
+      item.weekday === weekdayOfDate(startDate) &&
+      item.shiftType === shiftType,
+  );
+  const startTime = source?.startTime ?? template?.startTime;
+  const endTime = source?.endTime ?? template?.endTime;
+  if (!startTime || !endTime) {
+    return fail("אין שעות למשמרת זו. יש להגדיר שעות לפני הוספת משמרת נוספת");
+  }
+
+  const created = createManualInstance(
+    state,
+    {
+      unitId,
+      startDate,
+      shiftType,
+      startTime,
+      endTime,
+      nonce: `${now}-${existing.length + 1}`,
+    },
+    now,
+  );
+  if (!created.ok) return created;
+
+  return {
+    ok: true,
+    state: logAction(
+      created.state,
+      weekIdForStartDate(startDate),
+      "add",
+      `נוספה ${SHIFT_TYPE_LABELS[shiftType]} נוספת ב${unitLabel(created.state, unitId)} · ${startDate}`,
+      now,
+    ),
+  };
+}
+
 /** Edits the dated instance only. The template hours stay unchanged. */
 export function updateInstanceTimes(
   state: RosterState,
