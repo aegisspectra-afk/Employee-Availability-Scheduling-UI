@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, LayoutGrid } from "lucide-react";
+import { CalendarCheck, ClipboardList } from "lucide-react";
 
 const ITEMS = [
   { href: "/", label: "הגשת זמינות", icon: CalendarCheck },
-  { href: "/schedule", label: "סידור עבודה", icon: LayoutGrid },
+  { href: "/schedule", label: "סידור עבודה", icon: ClipboardList },
 ] as const;
 
-/** Compact two-tab switch shared by both parts of the demo. */
+/** Compact two-tab switch shared by availability and the operational roster. */
 export function AppNav() {
   const pathname = usePathname();
 
@@ -20,7 +20,9 @@ export function AppNav() {
     >
       {ITEMS.map(({ href, label, icon: Icon }) => {
         const active =
-          href === "/" ? pathname === "/" : pathname.startsWith(href);
+          href === "/"
+            ? pathname === "/"
+            : pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             key={href}
