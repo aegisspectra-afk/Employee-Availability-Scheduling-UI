@@ -4,7 +4,11 @@ import {
   SHIFT_TYPE_LABELS,
   SPECIAL_DUTY_KINDS,
 } from "./constants";
-import { instanceInterval, intervalsOverlap, isClockTime } from "./time";
+import {
+  availabilityRefusal,
+  workerShiftBlock,
+} from "./candidates";
+import { isClockTime } from "./time";
 import {
   defaultManualHeadcount,
   generateWeek,
@@ -130,15 +134,23 @@ export function updateInstanceTimes(
   const instance = state.instances.find((item) => item.id === instanceId);
   if (!instance || instance.cancelled) return fail("המשמרת לא נמצאה");
 
-  return {
-    ok: true,
-    state: {
-      ...state,
-      instances: state.instances.map((item) =>
-        item.id === instanceId ? touch(item, now, patch) : item,
-      ),
-    },
+  const nextState: RosterState = {
+    ...state,
+    instances: state.instances.map((item) =>
+      item.id === instanceId ? touch(item, now, patch) : item,
+    ),
   };
+  const edited = nextState.instances.find((item) => item.id === instanceId);
+  if (!edited) return fail("המשמרת לא נמצאה");
+  for (const assignment of nextState.assignments) {
+    if (assignment.shiftInstanceId !== instanceId) continue;
+    const blocked = workerShiftBlock(nextState, edited, assignment.workerId, [
+      assignment.id,
+    ]);
+    if (blocked) return fail(blocked);
+  }
+
+  return { ok: true, state: nextState };
 }
 
 export function cancelInstance(
@@ -187,30 +199,18 @@ function assignmentBlock(
     return "המשמרת מלאה";
   }
 
-  const targetInterval = instanceInterval(
-    instance.startDate,
-    instance.startTime,
-    instance.endTime,
+  const scheduleBlock = workerShiftBlock(
+    state,
+    instance,
+    workerId,
+    ignoreAssignmentId ? [ignoreAssignmentId] : [],
   );
-  for (const assignment of state.assignments) {
-    if (assignment.workerId !== workerId || assignment.id === ignoreAssignmentId) {
-      continue;
-    }
-    const other = state.instances.find(
-      (item) => item.id === assignment.shiftInstanceId,
-    );
-    if (!other || other.cancelled) continue;
-    const overlaps = intervalsOverlap(
-      targetInterval,
-      instanceInterval(other.startDate, other.startTime, other.endTime),
-    );
-    if (overlaps) return "העובד כבר משובץ במשמרת חופפת";
-  }
+  if (scheduleBlock) return scheduleBlock;
 
-  return null;
+  return availabilityRefusal(state, instance, workerId);
 }
 
-/** Manual assignment. Availability submission is not required. */
+/** Manual assignment. A worker who did not submit stays assignable. */
 export function assignWorker(
   state: RosterState,
   instanceId: string,
@@ -312,6 +312,82 @@ export function moveAssignment(
       source
         ? `הועבר ${workerLabel(state, assignment.workerId)} מ${shiftLabel(state, source)} אל ${shiftLabel(state, target)}`
         : `הועבר ${workerLabel(state, assignment.workerId)} אל ${shiftLabel(state, target)}`,
+      now,
+    ),
+  };
+}
+
+/**
+ * Moves one assignment, or exchanges two assignments, in one state change.
+ * The caller saves the returned state once.
+ */
+export function relocateAssignment(
+  state: RosterState,
+  assignmentId: string,
+  targetInstanceId: string,
+  targetAssignmentId: string | null,
+  now: string = new Date().toISOString(),
+): OpResult {
+  if (!targetAssignmentId) {
+    return moveAssignment(state, assignmentId, targetInstanceId, now);
+  }
+
+  const source = state.assignments.find((item) => item.id === assignmentId);
+  const target = state.assignments.find((item) => item.id === targetAssignmentId);
+  if (!source || !target) return fail("השיבוץ לא נמצא");
+  if (source.id === target.id) return fail("העובד כבר משובץ במשמרת זו");
+  if (target.shiftInstanceId !== targetInstanceId) {
+    return fail("המשמרת לא נמצאה");
+  }
+  if (source.shiftInstanceId === target.shiftInstanceId) {
+    return fail("העובד כבר משובץ במשמרת זו");
+  }
+
+  const sourceInstance = state.instances.find(
+    (item) => item.id === source.shiftInstanceId,
+  );
+  const targetInstance = state.instances.find(
+    (item) => item.id === target.shiftInstanceId,
+  );
+  if (!sourceInstance || sourceInstance.cancelled || !targetInstance || targetInstance.cancelled) {
+    return fail("המשמרת לא נמצאה");
+  }
+
+  const swapped: RosterState = {
+    ...state,
+    assignments: state.assignments.map((item) => {
+      if (item.id === source.id) {
+        return { ...item, shiftInstanceId: target.shiftInstanceId, assignedAt: now };
+      }
+      if (item.id === target.id) {
+        return { ...item, shiftInstanceId: source.shiftInstanceId, assignedAt: now };
+      }
+      return item;
+    }),
+  };
+
+  const sourceBlock = assignmentBlock(
+    swapped,
+    targetInstance,
+    source.workerId,
+    source.id,
+  );
+  if (sourceBlock) return fail(sourceBlock);
+  const targetBlock = assignmentBlock(
+    swapped,
+    sourceInstance,
+    target.workerId,
+    target.id,
+  );
+  if (targetBlock) return fail(targetBlock);
+
+  return {
+    ok: true,
+    state: logAction(
+      swapped,
+      targetInstance.weekId,
+      "swap",
+      `הוחלפו ${workerLabel(state, source.workerId)} ב${shiftLabel(state, sourceInstance)} ו${workerLabel(state, target.workerId)} ב${shiftLabel(state, targetInstance)}`,
       now,
     ),
   };

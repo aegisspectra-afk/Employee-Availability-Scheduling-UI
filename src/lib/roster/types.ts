@@ -64,6 +64,7 @@ export type Worker = {
 export type AssignmentLogAction =
   | "assign"
   | "move"
+  | "swap"
   | "remove"
   | "publish"
   | "unpublish";

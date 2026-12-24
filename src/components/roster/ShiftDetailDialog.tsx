@@ -3,7 +3,8 @@
 import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
 import { SHIFT_TYPE_LABELS } from "@/lib/roster/constants";
-import { assignedCount, searchWorkers } from "@/lib/roster/derived";
+import { candidatesForShift, type CandidateTone } from "@/lib/roster/candidates";
+import { assignedCount } from "@/lib/roster/derived";
 import { crossesMidnight } from "@/lib/roster/time";
 import type {
   RosterState,
@@ -20,6 +21,7 @@ type ShiftDetailDialogProps = {
   onAssign: (workerId: string) => string | null;
   onRemove: (assignmentId: string) => string | null;
   onMove: (assignmentId: string) => void;
+  onSwap: (assignmentId: string) => void;
   onReplace: (assignmentId: string, workerId: string) => string | null;
   onSaveHours: (patch: {
     shiftType: ShiftType;
@@ -36,6 +38,7 @@ export function ShiftDetailDialog({
   onAssign,
   onRemove,
   onMove,
+  onSwap,
   onReplace,
   onSaveHours,
   onSaveHeadcount,
@@ -52,7 +55,9 @@ export function ShiftDetailDialog({
   const [endTime, setEndTime] = useState(instance.endTime);
   const [headcount, setHeadcount] = useState(String(instance.requiredHeadcount));
   const [replaceId, setReplaceId] = useState<string | null>(null);
-  const workers = searchWorkers(state.workers, query);
+  const candidates = candidatesForShift(state, instance, query);
+  const unitWorkers = candidates.filter((item) => item.inShiftUnit);
+  const otherWorkers = candidates.filter((item) => !item.inShiftUnit);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -155,6 +160,13 @@ export function ShiftDetailDialog({
                         </button>
                         <button
                           type="button"
+                          onClick={() => onSwap(assignment.id)}
+                          className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold"
+                        >
+                          החלף עובד
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => run(onRemove(assignment.id))}
                           className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold"
                         >
@@ -179,25 +191,35 @@ export function ShiftDetailDialog({
               placeholder="חיפוש עובד לפי שם"
               className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
-            <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-              {workers.map((worker) => (
-                <li key={worker.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (replaceId) {
-                        if (run(onReplace(replaceId, worker.id))) setReplaceId(null);
-                        return;
-                      }
-                      run(onAssign(worker.id));
-                    }}
-                    className="w-full rounded-lg border border-slate-100 px-2 py-1.5 text-right text-sm hover:border-blue-200"
-                  >
-                    {worker.displayName}
-                  </button>
-                </li>
-              ))}
+            <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+              <li className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />פנוי</li>
+              <li className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-orange-400" />מנוחה או חפיפה</li>
+              <li className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-sky-300" />עובד ביום זה</li>
+              <li className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-rose-500" />לא יכול לעבוד</li>
+              <li className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border border-slate-300 bg-white" />לא הגיש</li>
             </ul>
+            <CandidateGroup
+              title={unitWorkers.length > 0 ? "יחידת המשמרת" : null}
+              rows={unitWorkers}
+              onPick={(workerId) => {
+                if (replaceId) {
+                  if (run(onReplace(replaceId, workerId))) setReplaceId(null);
+                  return;
+                }
+                run(onAssign(workerId));
+              }}
+            />
+            <CandidateGroup
+              title={unitWorkers.length > 0 ? "שאר העובדים" : null}
+              rows={otherWorkers}
+              onPick={(workerId) => {
+                if (replaceId) {
+                  if (run(onReplace(replaceId, workerId))) setReplaceId(null);
+                  return;
+                }
+                run(onAssign(workerId));
+              }}
+            />
           </section>
 
           <section className="space-y-2">
@@ -255,6 +277,48 @@ export function ShiftDetailDialog({
           </section>
         </div>
       </div>
+    </div>
+  );
+}
+
+const TONE_CLASS: Record<CandidateTone, string> = {
+  green: "border-emerald-300 bg-emerald-50",
+  orange: "border-orange-300 bg-orange-50",
+  blue: "border-sky-300 bg-sky-100",
+  red: "border-rose-300 bg-rose-50",
+  white: "border-slate-200 bg-white",
+};
+
+function CandidateGroup({
+  title,
+  rows,
+  onPick,
+}: {
+  title: string | null;
+  rows: ReturnType<typeof candidatesForShift>;
+  onPick: (workerId: string) => void;
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="mt-2">
+      {title && <p className="text-[11px] font-semibold text-slate-500">{title}</p>}
+      <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">
+        {rows.map((row) => (
+          <li key={row.worker.id}>
+            <button
+              type="button"
+              onClick={() => onPick(row.worker.id)}
+              className={`w-full rounded-lg border px-2 py-1.5 text-right text-sm ${TONE_CLASS[row.tone]}`}
+            >
+              <span className="font-medium text-slate-900">{row.worker.displayName}</span>
+              <span className="mt-0.5 block text-[11px] text-slate-600">
+                {row.label}
+                {row.unitMark ? ` · ${row.unitMark}` : ""}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

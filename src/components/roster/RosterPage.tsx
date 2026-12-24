@@ -83,6 +83,7 @@ export function RosterPage() {
     submitAvailability,
     tryAssign,
     tryMove,
+    tryRelocate,
     tryRemove,
     tryReplace,
     changeHeadcount,
@@ -105,6 +106,12 @@ export function RosterPage() {
   const [shortageOnly, setShortageOnly] = useState(false);
   const [collapsedUnits, setCollapsedUnits] = useState<Set<string>>(new Set());
   const [openShiftId, setOpenShiftId] = useState<string | null>(null);
+  const [swapAssignmentId, setSwapAssignmentId] = useState<string | null>(null);
+  const [swapPick, setSwapPick] = useState<ShiftInstance | null>(null);
+  const [swapConfirm, setSwapConfirm] = useState<{
+    targetInstanceId: string;
+    targetAssignmentId: string | null;
+  } | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<"success" | "error">("success");
@@ -124,6 +131,20 @@ export function RosterPage() {
     setToast(message);
     window.setTimeout(() => setToast(null), 3200);
   }, []);
+
+  useEffect(() => {
+    if (!swapAssignmentId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setSwapAssignmentId(null);
+        setSwapPick(null);
+        setSwapConfirm(null);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [swapAssignmentId]);
 
   useEffect(() => {
     if (!workersOpen) return;
@@ -226,6 +247,37 @@ export function RosterPage() {
   const moveInstance = moveAssignmentRecord
     ? state.instances.find((item) => item.id === moveAssignmentRecord.shiftInstanceId)
     : undefined;
+  const swapAssignment = swapAssignmentId
+    ? state.assignments.find((item) => item.id === swapAssignmentId)
+    : undefined;
+  const swapSourceInstance = swapAssignment
+    ? state.instances.find((item) => item.id === swapAssignment.shiftInstanceId)
+    : undefined;
+  const cancelSwap = () => {
+    setSwapAssignmentId(null);
+    setSwapPick(null);
+    setSwapConfirm(null);
+  };
+
+  const chooseSwapTarget = (instance: ShiftInstance) => {
+    if (!swapAssignment || !swapSourceInstance) return;
+    if (instance.id === swapSourceInstance.id) return;
+    const occupants = state.assignments.filter(
+      (assignment) => assignment.shiftInstanceId === instance.id,
+    );
+    if (occupants.length < instance.requiredHeadcount) {
+      setSwapConfirm({ targetInstanceId: instance.id, targetAssignmentId: null });
+      return;
+    }
+    if (occupants.length === 1) {
+      setSwapConfirm({
+        targetInstanceId: instance.id,
+        targetAssignmentId: occupants[0].id,
+      });
+      return;
+    }
+    setSwapPick(instance);
+  };
 
   const showShortages = () => {
     const first = derived.shortages.find((item) => visibleDates.includes(item.startDate));
@@ -392,6 +444,18 @@ export function RosterPage() {
 
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <WeekMetrics staffing={staffing} />
+          {swapAssignment && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+              <p>נבחר עובד להחלפה – כעת בחר משמרת יעד</p>
+              <button
+                type="button"
+                onClick={cancelSwap}
+                className="rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-semibold"
+              >
+                ביטול
+              </button>
+            </div>
+          )}
           <RosterBoard
             weekId={weekId}
             state={state}
@@ -401,6 +465,7 @@ export function RosterPage() {
             shortageOnly={shortageOnly}
             collapsedUnits={collapsedUnits}
             today={today}
+            swapSourceInstanceId={swapSourceInstance?.id ?? null}
             onToggleUnit={(unitId) => {
               setCollapsedUnits((current) => {
                 const next = new Set(current);
@@ -409,7 +474,13 @@ export function RosterPage() {
                 return next;
               });
             }}
-            onOpenShift={(instance) => setOpenShiftId(instance.id)}
+            onOpenShift={(instance) => {
+              if (swapAssignmentId) {
+                chooseSwapTarget(instance);
+                return;
+              }
+              setOpenShiftId(instance.id);
+            }}
             onDropWorker={(instanceId, workerId) => {
               const error = tryAssign(instanceId, workerId);
               if (error) {
@@ -572,6 +643,12 @@ export function RosterPage() {
             return null;
           }}
           onMove={(assignmentId) => setAssignTarget({ action: "move", assignmentId })}
+          onSwap={(assignmentId) => {
+            setOpenShiftId(null);
+            setSwapPick(null);
+            setSwapConfirm(null);
+            setSwapAssignmentId(assignmentId);
+          }}
           onReplace={(assignmentId, workerId) => {
             const error = tryReplace(assignmentId, workerId);
             if (error) return error;
@@ -643,6 +720,114 @@ export function RosterPage() {
             showToast("הסידור אופס לשבוע הנבחר");
           }}
         />
+      )}
+
+      {swapPick && swapAssignment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label="סגור בחירת עובד"
+            className="absolute inset-0 bg-slate-900/40"
+            onClick={() => setSwapPick(null)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl"
+          >
+            <h2 className="text-sm font-bold text-slate-900">בחירת עובד להחלפה</h2>
+            <ul className="mt-3 space-y-2">
+              {state.assignments
+                .filter((assignment) => assignment.shiftInstanceId === swapPick.id)
+                .map((assignment) => {
+                  const name =
+                    state.workers.find((worker) => worker.id === assignment.workerId)
+                      ?.displayName ?? assignment.workerId;
+                  return (
+                    <li key={assignment.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSwapConfirm({
+                            targetInstanceId: swapPick.id,
+                            targetAssignmentId: assignment.id,
+                          });
+                          setSwapPick(null);
+                        }}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-right text-sm"
+                      >
+                        {name}
+                      </button>
+                    </li>
+                  );
+                })}
+            </ul>
+            <button
+              type="button"
+              onClick={() => setSwapPick(null)}
+              className="mt-3 rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
+            >
+              ביטול
+            </button>
+          </div>
+        </div>
+      )}
+
+      {swapConfirm && swapAssignment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label="סגור אישור"
+            className="absolute inset-0 bg-slate-900/40"
+            onClick={() => setSwapConfirm(null)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl"
+          >
+            <h2 className="text-sm font-bold text-slate-900">
+              {swapConfirm.targetAssignmentId ? "אישור החלפה הדדית" : "אישור העברה"}
+            </h2>
+            <p className="mt-2 text-sm text-slate-600">
+              {swapConfirm.targetAssignmentId
+                ? "שני העובדים יוחלפו בין המשמרות."
+                : "העובד יועבר למשמרת היעד."}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSwapConfirm(null)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
+              >
+                ביטול
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const error = tryRelocate(
+                    swapAssignment.id,
+                    swapConfirm.targetInstanceId,
+                    swapConfirm.targetAssignmentId,
+                  );
+                  if (error) {
+                    showToast(error, "error");
+                    return;
+                  }
+                  cancelSwap();
+                  showToast(
+                    swapConfirm.targetAssignmentId
+                      ? "העובדים הוחלפו"
+                      : "העובד הועבר למשמרת",
+                  );
+                }}
+                className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white"
+              >
+                אישור
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <Toast message={toast} tone={toastTone} onDismiss={() => setToast(null)} />

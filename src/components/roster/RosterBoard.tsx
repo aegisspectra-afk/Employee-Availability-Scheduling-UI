@@ -31,6 +31,7 @@ type RosterBoardProps = {
   onOpenShift: (instance: ShiftInstance) => void;
   onDropWorker: (instanceId: string, workerId: string) => void;
   onCreate: (unitId: string, startDate: string) => void;
+  swapSourceInstanceId?: string | null;
 };
 
 function instancesFor(
@@ -55,12 +56,14 @@ function ShiftCell({
   instance,
   state,
   shortage,
+  swapSource,
   onOpenShift,
   onDropWorker,
 }: {
   instance: ShiftInstance;
   state: RosterState;
   shortage: boolean;
+  swapSource: boolean;
   onOpenShift: (instance: ShiftInstance) => void;
   onDropWorker: (instanceId: string, workerId: string) => void;
 }) {
@@ -90,9 +93,11 @@ function ShiftCell({
       }}
       className={[
         "flex min-h-12 w-full min-w-0 flex-col items-stretch rounded-md border px-1.5 py-1 text-right",
-        shortage
-          ? "border-orange-400 bg-orange-50"
-          : "border-emerald-200 bg-emerald-50/70",
+        swapSource
+          ? "border-red-600 bg-red-50 ring-2 ring-red-500"
+          : shortage
+            ? "border-orange-400 bg-orange-50"
+            : "border-emerald-200 bg-emerald-50/70",
       ].join(" ")}
     >
       <span className="flex items-center justify-between gap-1 text-[10px] text-slate-600">
@@ -131,6 +136,7 @@ export function RosterBoard({
   onOpenShift,
   onDropWorker,
   onCreate,
+  swapSourceInstanceId = null,
 }: RosterBoardProps) {
   const dates = getWeekDates(weekId);
   const units = sortedActiveUnits(state.units);
@@ -268,6 +274,7 @@ export function RosterBoard({
                                   instance={instance}
                                   state={state}
                                   shortage={shortageIds.has(instance.id)}
+                                  swapSource={swapSourceInstanceId === instance.id}
                                   onOpenShift={onOpenShift}
                                   onDropWorker={onDropWorker}
                                 />

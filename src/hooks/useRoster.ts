@@ -12,6 +12,7 @@ import {
   createManualInstance,
   createSpecialShift,
   moveAssignment,
+  relocateAssignment,
   removeAssignment,
   replaceAssignment,
   resetWeekToTemplates,
@@ -274,6 +275,27 @@ export function useRoster() {
     return null;
   }, []);
 
+  const tryRelocate = useCallback(
+    (
+      assignmentId: string,
+      targetInstanceId: string,
+      targetAssignmentId: string | null,
+    ) => {
+      const latest = loadRosterState();
+      const result = relocateAssignment(
+        latest,
+        assignmentId,
+        targetInstanceId,
+        targetAssignmentId,
+      );
+      if (!result.ok) return result.error;
+      if (!saveRosterState(result.state)) return "השמירה המקומית נכשלה";
+      setState(result.state);
+      return null;
+    },
+    [],
+  );
+
   const tryReplace = useCallback((assignmentId: string, workerId: string) => {
     const latest = loadRosterState();
     const result = replaceAssignment(latest, assignmentId, workerId);
@@ -352,6 +374,7 @@ export function useRoster() {
     submitAvailability,
     tryAssign,
     tryMove,
+    tryRelocate,
     tryRemove,
     tryReplace,
     changeHeadcount,
