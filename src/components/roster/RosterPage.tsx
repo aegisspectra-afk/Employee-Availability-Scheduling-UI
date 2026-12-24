@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { format } from "date-fns";
 import { useRoster } from "@/hooks/useRoster";
 import { AppNav } from "@/components/layout/AppNav";
@@ -103,6 +103,15 @@ export function RosterPage() {
     setToast(message);
     window.setTimeout(() => setToast(null), 3200);
   }, []);
+
+  useEffect(() => {
+    if (!workersOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [workersOpen]);
 
   const changeRange = useCallback(
     (next: BoardRange) => {
@@ -338,13 +347,17 @@ export function RosterPage() {
             className="absolute inset-0"
             onClick={() => setWorkersOpen(false)}
           />
-          <div className="relative z-10 h-full w-[min(100%,22rem)] p-3">
+          <div className="relative z-10 flex h-full min-h-0 w-[min(100%,22rem)] flex-col p-3">
             <UnitWorkerRail
               bodyName={PATROL_BODY_NAME}
               workers={state.workers}
               query={query}
               onQueryChange={setQuery}
-              onOpenWorker={setOpenWorkerId}
+              onOpenWorker={(workerId) => {
+                setOpenWorkerId(workerId);
+                setWorkersOpen(false);
+              }}
+              scrollable
             />
           </div>
         </div>

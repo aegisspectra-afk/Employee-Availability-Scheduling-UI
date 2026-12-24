@@ -10,6 +10,7 @@ type UnitWorkerRailProps = {
   query: string;
   onQueryChange: (query: string) => void;
   onOpenWorker: (workerId: string) => void;
+  scrollable?: boolean;
 };
 
 export function UnitWorkerRail({
@@ -18,13 +19,17 @@ export function UnitWorkerRail({
   query,
   onQueryChange,
   onOpenWorker,
+  scrollable = false,
 }: UnitWorkerRailProps) {
   const visible = searchWorkers(workers, query);
 
   return (
     <aside
       aria-label="עובדי היחידה הנבחרת"
-      className="rounded-2xl border border-slate-200 bg-white shadow-sm"
+      className={[
+        "rounded-2xl border border-slate-200 bg-white shadow-sm",
+        scrollable ? "flex h-full min-h-0 flex-col overflow-hidden" : "",
+      ].join(" ")}
     >
       <div className="border-b border-slate-100 px-3 py-3">
         <h2 className="text-sm font-bold text-slate-900">עובדי היחידה הנבחרת</h2>
@@ -41,7 +46,12 @@ export function UnitWorkerRail({
           />
         </label>
       </div>
-      <div className="px-3 py-3">
+      <div
+        className={[
+          "px-3 py-3",
+          scrollable ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : "",
+        ].join(" ")}
+      >
         {visible.length === 0 ? (
           <p className="text-sm text-slate-500">לא נמצאו עובדים לחיפוש זה.</p>
         ) : (
