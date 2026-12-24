@@ -22,6 +22,10 @@ describe("delivered worker list", () => {
     expect(workers[3].displayName).toBe("אדם אבו נאצר");
     expect(workers[16].displayName).toBe('יובל לוי - קב"ט');
     expect(workers.some((worker) => "phone" in worker)).toBe(false);
+    expect(workers.every((worker) => worker.role === "" && worker.unit === "")).toBe(
+      true,
+    );
+    expect(workers.some((worker) => "employmentScope" in worker)).toBe(false);
     expect(createInitialRosterState().assignments).toEqual([]);
     expect(createInitialRosterState().availabilitySubmissions).toEqual([]);
   });

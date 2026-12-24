@@ -48,11 +48,32 @@ export type ShiftAssignment = {
   assignedAt: string;
 };
 
-/** Delivered employee list. Names only: no phone, unit, or employment scope. */
+/**
+ * Delivered employee list. Names only at seed time.
+ * Role and unit stay empty until the manager fills them.
+ * Employment scope is not stored.
+ */
 export type Worker = {
   id: string;
   displayName: string;
   active: boolean;
+  role: string;
+  unit: string;
+};
+
+export type AssignmentLogAction =
+  | "assign"
+  | "move"
+  | "remove"
+  | "publish"
+  | "unpublish";
+
+export type AssignmentLogEntry = {
+  id: string;
+  at: string;
+  weekId: string;
+  action: AssignmentLogAction;
+  summary: string;
 };
 
 export type AvailabilityCellRef = {
@@ -100,6 +121,8 @@ export type RosterState = {
   generatedWeekIds: string[];
   specialShifts: SpecialShift[];
   availabilitySubmissions: WorkerAvailabilitySubmission[];
+  publishedWeekIds: string[];
+  assignmentLog: AssignmentLogEntry[];
 };
 
 export type ClockInterval = {

@@ -20,16 +20,20 @@ import {
   PATROL_BODY_NAME,
 } from "@/lib/roster/constants";
 import type { ShiftInstance, SpecialDutyKind, SpecialShift } from "@/lib/roster/types";
+import { weekStaffing } from "@/lib/roster/derived";
 import { AssignmentDialog } from "./AssignmentDialog";
+import { AssignmentLogDialog } from "./AssignmentLogDialog";
 import { BlockedAssignmentDialog } from "./BlockedAssignmentDialog";
 import { WorkerAvailabilityDialog } from "./WorkerAvailabilityDialog";
 import { ResetScheduleDialog } from "./ResetScheduleDialog";
 import { RosterBoard } from "./RosterBoard";
 import { ScheduleActionBar } from "./ScheduleActionBar";
 import { ShiftDialog, type ShiftDialogValue } from "./ShiftDialog";
+import { ShiftSidePanel } from "./ShiftSidePanel";
 import { SpecialDutyBoard } from "./SpecialDutyBoard";
 import { SpecialShiftDialog, type SpecialShiftDialogValue } from "./SpecialShiftDialog";
-import { UnitWorkerRail } from "./UnitWorkerRail";
+import { UnitWorkerRail, type WorkerFilter } from "./UnitWorkerRail";
+import { WeekMetrics } from "./WeekMetrics";
 
 type CreateTarget = { unitId: string; startDate: string };
 type AssignTarget =
@@ -81,6 +85,10 @@ export function RosterPage() {
     tryAssign,
     tryMove,
     tryRemove,
+    tryReplace,
+    changeHeadcount,
+    saveWorkerProfile,
+    publishWeek,
   } = useRoster();
 
   const width = useSyncExternalStore(
@@ -95,6 +103,11 @@ export function RosterPage() {
   const range = phone ? "day" : (rangeOverride ?? defaultRange);
   const [startDay, setStartDay] = useState(0);
   const [query, setQuery] = useState("");
+  const [workerFilter, setWorkerFilter] = useState<WorkerFilter>("all");
+  const [shortageOnly, setShortageOnly] = useState(false);
+  const [collapsedUnits, setCollapsedUnits] = useState<Set<string>>(new Set());
+  const [openShiftId, setOpenShiftId] = useState<string | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<"success" | "error">("success");
   const [createTarget, setCreateTarget] = useState<CreateTarget | null>(null);
@@ -202,10 +215,12 @@ export function RosterPage() {
   const openWorker = openWorkerId
     ? state.workers.find((worker) => worker.id === openWorkerId)
     : undefined;
-  const addInstance =
-    assignTarget?.action === "add"
-      ? state.instances.find((item) => item.id === assignTarget.instanceId)
-      : undefined;
+  const openShift = openShiftId
+    ? state.instances.find((item) => item.id === openShiftId && !item.cancelled)
+    : undefined;
+  const published = (state.publishedWeekIds ?? []).includes(weekId);
+  const staffing = weekStaffing(state, weekId);
+  const today = format(new Date(), "yyyy-MM-dd");
   const moveAssignmentRecord =
     assignTarget?.action === "move"
       ? state.assignments.find((item) => item.id === assignTarget.assignmentId)
@@ -246,7 +261,7 @@ export function RosterPage() {
               </div>
               <h1 className="text-base font-bold text-slate-900 sm:text-lg">סידור עבודה</h1>
               <span className="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
-                טיוטה מקומית
+                {published ? "פורסם מקומית" : "לא פורסם"}
               </span>
               <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                 <span className="sr-only">יחידה</span>
@@ -319,13 +334,21 @@ export function RosterPage() {
 
           <ScheduleActionBar
             shortageCount={visibleShortageCount}
+            shortageOnly={shortageOnly}
+            published={published}
             onShowShortages={showShortages}
+            onToggleShortageOnly={() => setShortageOnly((value) => !value)}
+            onOpenLog={() => setLogOpen(true)}
+            onPublish={() => {
+              const error = publishWeek(!published);
+              if (error) {
+                showToast(error, "error");
+                return;
+              }
+              showToast(published ? "הפרסום המקומי בוטל" : "הסידור פורסם מקומית");
+            }}
             onReset={() => setResetOpen(true)}
           />
-
-          {derived.undefinedHours.length > 0 && (
-            <p className="text-xs font-medium text-amber-800">ג״ד 5: שעות שבת טרם הוגדרו</p>
-          )}
           {derived.missingTemplateShifts.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs text-slate-600">
@@ -349,38 +372,59 @@ export function RosterPage() {
 
       <div className="flex w-full min-w-0 items-start gap-2 p-2 sm:gap-3 sm:p-3">
         {!drawerRail && (
-          <div className="w-44 shrink-0 lg:w-52 xl:w-60">
+          <div
+            className="sticky w-52 shrink-0 self-start lg:w-60"
+            style={{
+              top: "calc(var(--schedule-sticky-offset) + 0.5rem)",
+              height: "calc(100dvh - var(--schedule-sticky-offset) - 1rem)",
+            }}
+          >
             <UnitWorkerRail
               bodyName={PATROL_BODY_NAME}
-              workers={state.workers}
+              state={state}
+              weekId={weekId}
               query={query}
+              filter={workerFilter}
               onQueryChange={setQuery}
+              onFilterChange={setWorkerFilter}
               onOpenWorker={setOpenWorkerId}
+              onSaveProfile={(workerId, patch) => {
+                saveWorkerProfile(workerId, patch);
+              }}
+              scrollable
             />
           </div>
         )}
 
         <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <WeekMetrics staffing={staffing} />
           <RosterBoard
             weekId={weekId}
             state={state}
             derived={derived}
             visibleDays={visibleDays}
             layout={phone ? "stack" : "grid"}
-            onCreate={(unitId, startDate) => setCreateTarget({ unitId, startDate })}
-            onEdit={setEditTarget}
-            onAddWorker={(instance) =>
-              setAssignTarget({ action: "add", instanceId: instance.id })
-            }
-            onMove={(assignmentId) => setAssignTarget({ action: "move", assignmentId })}
-            onRemove={(assignmentId) => {
-              const error = tryRemove(assignmentId);
+            shortageOnly={shortageOnly}
+            collapsedUnits={collapsedUnits}
+            today={today}
+            onToggleUnit={(unitId) => {
+              setCollapsedUnits((current) => {
+                const next = new Set(current);
+                if (next.has(unitId)) next.delete(unitId);
+                else next.add(unitId);
+                return next;
+              });
+            }}
+            onOpenShift={(instance) => setOpenShiftId(instance.id)}
+            onDropWorker={(instanceId, workerId) => {
+              const error = tryAssign(instanceId, workerId);
               if (error) {
                 showToast(error, "error");
                 return;
               }
-              showToast("העובד הוסר מהמשמרת");
+              showToast("העובד שובץ במשמרת");
             }}
+            onCreate={(unitId, startDate) => setCreateTarget({ unitId, startDate })}
           />
           <SpecialDutyBoard
             shifts={state.specialShifts ?? []}
@@ -403,12 +447,18 @@ export function RosterPage() {
           <div className="relative z-10 flex h-full min-h-0 w-[min(100%,22rem)] flex-col p-3">
             <UnitWorkerRail
               bodyName={PATROL_BODY_NAME}
-              workers={state.workers}
+              state={state}
+              weekId={weekId}
               query={query}
+              filter={workerFilter}
               onQueryChange={setQuery}
+              onFilterChange={setWorkerFilter}
               onOpenWorker={(workerId) => {
                 setOpenWorkerId(workerId);
                 setWorkersOpen(false);
+              }}
+              onSaveProfile={(workerId, patch) => {
+                saveWorkerProfile(workerId, patch);
               }}
               scrollable
             />
@@ -512,19 +562,43 @@ export function RosterPage() {
         />
       )}
 
-      {addInstance && (
-        <AssignmentDialog
-          mode="add"
+      {openShift && (
+        <ShiftSidePanel
+          key={`${openShift.id}-${openShift.updatedAt}-${openShift.requiredHeadcount}`}
           state={state}
-          instance={addInstance}
-          onClose={() => setAssignTarget(null)}
+          instance={openShift}
+          onClose={() => setOpenShiftId(null)}
           onAssign={(workerId) => {
-            const error = tryAssign(addInstance.id, workerId);
+            const error = tryAssign(openShift.id, workerId);
             if (error) return error;
             showToast("העובד שובץ במשמרת");
             return null;
           }}
-          onMove={() => "המשמרת לא נמצאה"}
+          onRemove={(assignmentId) => {
+            const error = tryRemove(assignmentId);
+            if (error) return error;
+            showToast("העובד הוסר מהמשמרת");
+            return null;
+          }}
+          onMove={(assignmentId) => setAssignTarget({ action: "move", assignmentId })}
+          onReplace={(assignmentId, workerId) => {
+            const error = tryReplace(assignmentId, workerId);
+            if (error) return error;
+            showToast("העובד הוחלף במשמרת");
+            return null;
+          }}
+          onSaveHours={(patch) => {
+            const error = editShift(openShift.id, patch);
+            if (error) return error;
+            showToast("שעות המשמרת עודכנו לתאריך זה בלבד");
+            return null;
+          }}
+          onSaveHeadcount={(requiredHeadcount) => {
+            const error = changeHeadcount(openShift.id, requiredHeadcount);
+            if (error) return error;
+            showToast("התקן עודכן");
+            return null;
+          }}
         />
       )}
 
@@ -557,6 +631,14 @@ export function RosterPage() {
             showToast("הזמינות הוגשה");
             return null;
           }}
+        />
+      )}
+
+      {logOpen && (
+        <AssignmentLogDialog
+          weekId={weekId}
+          entries={state.assignmentLog ?? []}
+          onClose={() => setLogOpen(false)}
         />
       )}
 

@@ -1,5 +1,9 @@
 import type { ShiftType } from "../types";
-import { REQUIRED_HEADCOUNT, SPECIAL_DUTY_KINDS } from "./constants";
+import {
+  REQUIRED_HEADCOUNT,
+  SHIFT_TYPE_LABELS,
+  SPECIAL_DUTY_KINDS,
+} from "./constants";
 import { instanceInterval, intervalsOverlap, isClockTime } from "./time";
 import {
   defaultManualHeadcount,
@@ -7,6 +11,8 @@ import {
   weekIdForStartDate,
 } from "./week";
 import type {
+  AssignmentLogAction,
+  AssignmentLogEntry,
   AvailabilityCellRef,
   RosterState,
   ShiftInstance,
@@ -20,6 +26,47 @@ export type OpResult =
 
 function fail(error: string): OpResult {
   return { ok: false, error };
+}
+
+const LOG_LIMIT = 200;
+
+function workerLabel(state: RosterState, workerId: string): string {
+  return (
+    state.workers.find((worker) => worker.id === workerId)?.displayName ?? workerId
+  );
+}
+
+function unitLabel(state: RosterState, unitId: string): string {
+  return state.units.find((unit) => unit.id === unitId)?.nameHe ?? unitId;
+}
+
+function shiftLabel(state: RosterState, instance: ShiftInstance): string {
+  return `${unitLabel(state, instance.unitId)} · ${instance.startDate} · ${SHIFT_TYPE_LABELS[instance.shiftType]}`;
+}
+
+function withLog(
+  state: RosterState,
+  entry: Omit<AssignmentLogEntry, "id">,
+): RosterState {
+  const next: AssignmentLogEntry = {
+    ...entry,
+    id: `log-${entry.at}-${entry.action}-${state.assignmentLog?.length ?? 0}`,
+  };
+  const log = [...(state.assignmentLog ?? []), next];
+  return {
+    ...state,
+    assignmentLog: log.slice(-LOG_LIMIT),
+  };
+}
+
+function logAction(
+  state: RosterState,
+  weekId: string,
+  action: AssignmentLogAction,
+  summary: string,
+  at: string,
+): RosterState {
+  return withLog(state, { at, weekId, action, summary });
 }
 
 function touch(instance: ShiftInstance, now: string, patch: Partial<ShiftInstance>): ShiftInstance {
@@ -177,33 +224,51 @@ export function assignWorker(
 
   return {
     ok: true,
-    state: {
-      ...state,
-      assignments: [
-        ...state.assignments,
-        {
-          id: `assign-${instanceId}-${workerId}-${now}`,
-          shiftInstanceId: instanceId,
-          workerId,
-          assignedAt: now,
-        },
-      ],
-    },
+    state: logAction(
+      {
+        ...state,
+        assignments: [
+          ...state.assignments,
+          {
+            id: `assign-${instanceId}-${workerId}-${now}`,
+            shiftInstanceId: instanceId,
+            workerId,
+            assignedAt: now,
+          },
+        ],
+      },
+      instance.weekId,
+      "assign",
+      `שובץ ${workerLabel(state, workerId)} ב${shiftLabel(state, instance)}`,
+      now,
+    ),
   };
 }
 
 export function removeAssignment(
   state: RosterState,
   assignmentId: string,
+  now: string = new Date().toISOString(),
 ): OpResult {
   const assignment = state.assignments.find((item) => item.id === assignmentId);
   if (!assignment) return fail("השיבוץ לא נמצא");
+  const instance = state.instances.find(
+    (item) => item.id === assignment.shiftInstanceId,
+  );
   return {
     ok: true,
-    state: {
-      ...state,
-      assignments: state.assignments.filter((item) => item.id !== assignmentId),
-    },
+    state: logAction(
+      {
+        ...state,
+        assignments: state.assignments.filter((item) => item.id !== assignmentId),
+      },
+      instance?.weekId ?? "",
+      "remove",
+      instance
+        ? `הוסר ${workerLabel(state, assignment.workerId)} מ${shiftLabel(state, instance)}`
+        : `הוסר ${workerLabel(state, assignment.workerId)}`,
+      now,
+    ),
   };
 }
 
@@ -228,16 +293,144 @@ export function moveAssignment(
   );
   if (blocked) return fail(blocked);
 
+  const source = state.instances.find(
+    (item) => item.id === assignment.shiftInstanceId,
+  );
+  return {
+    ok: true,
+    state: logAction(
+      {
+        ...state,
+        assignments: state.assignments.map((item) =>
+          item.id === assignmentId
+            ? { ...item, shiftInstanceId: targetInstanceId, assignedAt: now }
+            : item,
+        ),
+      },
+      target.weekId,
+      "move",
+      source
+        ? `הועבר ${workerLabel(state, assignment.workerId)} מ${shiftLabel(state, source)} אל ${shiftLabel(state, target)}`
+        : `הועבר ${workerLabel(state, assignment.workerId)} אל ${shiftLabel(state, target)}`,
+      now,
+    ),
+  };
+}
+
+/** Replaces the assigned worker on the same shift. */
+export function replaceAssignment(
+  state: RosterState,
+  assignmentId: string,
+  workerId: string,
+  now: string = new Date().toISOString(),
+): OpResult {
+  const assignment = state.assignments.find((item) => item.id === assignmentId);
+  if (!assignment) return fail("השיבוץ לא נמצא");
+  if (assignment.workerId === workerId) return fail("העובד כבר משובץ במשמרת זו");
+  const without = {
+    ...state,
+    assignments: state.assignments.filter((item) => item.id !== assignmentId),
+  };
+  const assigned = assignWorker(without, assignment.shiftInstanceId, workerId, now);
+  if (!assigned.ok) return assigned;
+  const instance = state.instances.find(
+    (item) => item.id === assignment.shiftInstanceId,
+  );
+  // assignWorker already logged the add. Replace that last entry with one replace summary.
+  const log = [...(assigned.state.assignmentLog ?? [])];
+  log.pop();
+  return {
+    ok: true,
+    state: logAction(
+      { ...assigned.state, assignmentLog: log },
+      instance?.weekId ?? "",
+      "assign",
+      instance
+        ? `הוחלף ${workerLabel(state, assignment.workerId)} ב${workerLabel(state, workerId)} ב${shiftLabel(state, instance)}`
+        : `הוחלף שיבוץ`,
+      now,
+    ),
+  };
+}
+
+export function updateInstanceHeadcount(
+  state: RosterState,
+  instanceId: string,
+  requiredHeadcount: number,
+  now: string = new Date().toISOString(),
+): OpResult {
+  if (!Number.isInteger(requiredHeadcount) || requiredHeadcount < 1) {
+    return fail("התקן חייב להיות מספר שלם של לפחות 1");
+  }
+  const instance = state.instances.find((item) => item.id === instanceId);
+  if (!instance || instance.cancelled) return fail("המשמרת לא נמצאה");
+  const assigned = state.assignments.filter(
+    (item) => item.shiftInstanceId === instanceId,
+  ).length;
+  if (assigned > requiredHeadcount) {
+    return fail("התקן נמוך ממספר המשובצים");
+  }
   return {
     ok: true,
     state: {
       ...state,
-      assignments: state.assignments.map((item) =>
-        item.id === assignmentId
-          ? { ...item, shiftInstanceId: targetInstanceId, assignedAt: now }
+      instances: state.instances.map((item) =>
+        item.id === instanceId
+          ? touch(item, now, { requiredHeadcount })
           : item,
       ),
     },
+  };
+}
+
+export function updateWorkerProfile(
+  state: RosterState,
+  workerId: string,
+  patch: { role: string; unit: string },
+): OpResult {
+  const worker = state.workers.find((item) => item.id === workerId);
+  if (!worker) return fail("העובד לא נמצא ברשימה");
+  return {
+    ok: true,
+    state: {
+      ...state,
+      workers: state.workers.map((item) =>
+        item.id === workerId
+          ? { ...item, role: patch.role.trim(), unit: patch.unit.trim() }
+          : item,
+      ),
+    },
+  };
+}
+
+export function setWeekPublished(
+  state: RosterState,
+  weekId: string,
+  published: boolean,
+  now: string = new Date().toISOString(),
+): OpResult {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekId)) return fail("השבוע אינו תקין");
+  const current = new Set(state.publishedWeekIds ?? []);
+  const already = current.has(weekId);
+  if (published === already) {
+    return {
+      ok: true,
+      state,
+    };
+  }
+  if (published) current.add(weekId);
+  else current.delete(weekId);
+  return {
+    ok: true,
+    state: logAction(
+      { ...state, publishedWeekIds: [...current] },
+      weekId,
+      published ? "publish" : "unpublish",
+      published
+        ? "הסידור פורסם מקומית לשבוע זה"
+        : "הפרסום המקומי בוטל לשבוע זה",
+      now,
+    ),
   };
 }
 

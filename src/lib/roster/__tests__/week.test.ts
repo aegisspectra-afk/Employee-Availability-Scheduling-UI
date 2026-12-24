@@ -28,10 +28,17 @@ describe("seed catalog", () => {
       true,
     );
     expect(
-      state.templates.some(
-        (template) => template.unitId === GAD5_UNIT_ID && template.weekday === 6,
-      ),
-    ).toBe(false);
+      state.templates
+        .filter(
+          (template) => template.unitId === GAD5_UNIT_ID && template.weekday === 6,
+        )
+        .map((template) => `${template.shiftType}:${template.startTime}-${template.endTime}`)
+        .sort(),
+    ).toEqual([
+      "afternoon:11:30-19:30",
+      "morning:03:30-11:30",
+      "night:19:30-03:30",
+    ]);
     expect(
       state.templates.filter((template) => template.unitId === "shefela-3" && template.shiftType === "morning"),
     ).toHaveLength(0);
@@ -80,7 +87,11 @@ describe("seed catalog", () => {
       "afternoon:11:30-19:30",
       "night:19:30-03:30",
     ]);
-    expect(hours(GAD5_UNIT_ID, 6)).toEqual([]);
+    expect(hours(GAD5_UNIT_ID, 6)).toEqual([
+      "afternoon:11:30-19:30",
+      "morning:03:30-11:30",
+      "night:19:30-03:30",
+    ]);
   });
 
   it("keeps roster storage separate from the availability key", () => {
@@ -100,11 +111,18 @@ describe("idempotent week generation", () => {
       true,
     );
     expect(
-      generated.instances.some(
-        (instance) =>
-          instance.unitId === GAD5_UNIT_ID && instance.startDate === "2026-12-26",
-      ),
-    ).toBe(false);
+      generated.instances
+        .filter(
+          (instance) =>
+            instance.unitId === GAD5_UNIT_ID && instance.startDate === "2026-12-26",
+        )
+        .map((instance) => `${instance.shiftType}:${instance.startTime}-${instance.endTime}`)
+        .sort(),
+    ).toEqual([
+      "afternoon:11:30-19:30",
+      "morning:03:30-11:30",
+      "night:19:30-03:30",
+    ]);
   });
 
   it("does not duplicate instances when the same week is generated again", () => {
@@ -139,12 +157,12 @@ describe("idempotent week generation", () => {
       templates: [
         ...generated.templates,
         {
-          id: "gad-5-sat-night",
+          id: "gad-5-sat-extra",
           unitId: GAD5_UNIT_ID,
           weekday: 6,
           shiftType: "night" as const,
-          startTime: "19:30",
-          endTime: "03:30",
+          startTime: "20:00",
+          endTime: "04:00",
           requiredHeadcount: 1,
           active: true,
           updatedAt: NOW,
@@ -154,12 +172,12 @@ describe("idempotent week generation", () => {
 
     const silent = generateWeek(withNewTemplate, WEEK, NOW);
     expect(
-      silent.instances.some((instance) => instance.id === "gad-5-sat-night@2026-12-26"),
+      silent.instances.some((instance) => instance.id === "gad-5-sat-extra@2026-12-26"),
     ).toBe(false);
 
     const applied = applyTemplatesToGeneratedWeek(withNewTemplate, WEEK, NOW);
     expect(
-      applied.instances.some((instance) => instance.id === "gad-5-sat-night@2026-12-26"),
+      applied.instances.some((instance) => instance.id === "gad-5-sat-extra@2026-12-26"),
     ).toBe(true);
   });
 
@@ -215,10 +233,8 @@ describe("headcount shortage", () => {
     expect(shortages).toHaveLength(generated.instances.length - 1);
   });
 
-  it("marks Gad-5 Saturday hours as undefined", () => {
+  it("does not mark Gad-5 Saturday hours as undefined", () => {
     const generated = generateWeek(createInitialRosterState(), WEEK, NOW);
-    expect(undefinedHoursSlots(generated, WEEK)).toEqual([
-      { unitId: GAD5_UNIT_ID, startDate: "2026-12-26" },
-    ]);
+    expect(undefinedHoursSlots(generated, WEEK)).toEqual([]);
   });
 });

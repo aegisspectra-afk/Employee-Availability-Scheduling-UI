@@ -13,10 +13,14 @@ import {
   createSpecialShift,
   moveAssignment,
   removeAssignment,
+  replaceAssignment,
   resetWeekToTemplates,
+  setWeekPublished,
+  updateInstanceHeadcount,
   updateInstanceTimes,
   submitWorkerAvailability,
   updateSpecialShift,
+  updateWorkerProfile,
 } from "@/lib/roster/ops";
 import { loadRosterState, saveRosterState } from "@/lib/roster/storage";
 import { applyTemplatesToGeneratedWeek, generateWeek } from "@/lib/roster/week";
@@ -49,7 +53,7 @@ export function useRoster() {
         const loaded = loadRosterState();
         if (!weekId) return loaded;
         const generated = generateWeek(loaded, weekId);
-        if (generated !== loaded) saveRosterState(generated);
+        saveRosterState(generated);
         return generated;
       });
     };
@@ -270,6 +274,61 @@ export function useRoster() {
     return null;
   }, []);
 
+  const tryReplace = useCallback((assignmentId: string, workerId: string) => {
+    const latest = loadRosterState();
+    const result = replaceAssignment(latest, assignmentId, workerId);
+    if (!result.ok) return result.error;
+    if (!saveRosterState(result.state)) return "השמירה המקומית נכשלה";
+    setState(result.state);
+    return null;
+  }, []);
+
+  const changeHeadcount = useCallback((instanceId: string, requiredHeadcount: number) => {
+    let resultError: string | null = null;
+    commit((latest) => {
+      const result = updateInstanceHeadcount(latest, instanceId, requiredHeadcount);
+      if (!result.ok) {
+        resultError = result.error;
+        return latest;
+      }
+      return result.state;
+    });
+    return resultError;
+  }, [commit]);
+
+  const saveWorkerProfile = useCallback(
+    (workerId: string, patch: { role: string; unit: string }) => {
+      let resultError: string | null = null;
+      commit((latest) => {
+        const result = updateWorkerProfile(latest, workerId, patch);
+        if (!result.ok) {
+          resultError = result.error;
+          return latest;
+        }
+        return result.state;
+      });
+      return resultError;
+    },
+    [commit],
+  );
+
+  const publishWeek = useCallback(
+    (published: boolean) => {
+      if (!weekId) return "השבוע אינו תקין";
+      let resultError: string | null = null;
+      commit((latest) => {
+        const result = setWeekPublished(latest, weekId, published);
+        if (!result.ok) {
+          resultError = result.error;
+          return latest;
+        }
+        return result.state;
+      });
+      return resultError;
+    },
+    [commit, weekId],
+  );
+
   const derived = useMemo(
     () => (state && weekId ? deriveWeek(state, weekId) : null),
     [state, weekId],
@@ -294,6 +353,10 @@ export function useRoster() {
     tryAssign,
     tryMove,
     tryRemove,
+    tryReplace,
+    changeHeadcount,
+    saveWorkerProfile,
+    publishWeek,
   };
 }
 

@@ -56,6 +56,8 @@ export function seedWorkers(): Worker[] {
     id: `worker-${String(index + 1).padStart(2, "0")}`,
     displayName,
     active: true,
+    role: "",
+    unit: "",
   }));
 }
 

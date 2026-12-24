@@ -1,12 +1,16 @@
 import { STORAGE_KEY } from "../constants";
-import { createInitialRosterState } from "./catalog";
-import { ROSTER_STORAGE_KEY, ROSTER_STORAGE_VERSION } from "./constants";
+import { createInitialRosterState, seedTemplates } from "./catalog";
+import { GAD5_UNIT_ID, ROSTER_STORAGE_KEY, ROSTER_STORAGE_VERSION } from "./constants";
 import type {
+  AssignmentLogEntry,
   RosterState,
   ShiftAssignment,
+  ShiftTemplate,
   SpecialShift,
+  Worker,
   WorkerAvailabilitySubmission,
 } from "./types";
+import { instanceFromTemplate, templateInstanceId, weekDates } from "./week";
 import { approvedWorkerIds, seedWorkers } from "./workers";
 
 function isRosterState(value: unknown): value is RosterState {
@@ -38,6 +42,70 @@ function keptAssignments(
   );
 }
 
+function textField(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function mergedWorkers(saved: Worker[]): Worker[] {
+  const byId = new Map(
+    Array.isArray(saved) ? saved.map((worker) => [worker.id, worker]) : [],
+  );
+  return seedWorkers().map((worker) => {
+    const previous = byId.get(worker.id);
+    return {
+      ...worker,
+      role: textField(previous?.role),
+      unit: textField(previous?.unit),
+    };
+  });
+}
+
+function mergedTemplates(saved: ShiftTemplate[]): ShiftTemplate[] {
+  const templates = Array.isArray(saved) ? saved.slice() : [];
+  const known = new Set(templates.map((template) => template.id));
+  for (const template of seedTemplates()) {
+    if (!known.has(template.id)) templates.push(template);
+  }
+  return templates;
+}
+
+/** Adds the approved Gad-5 Saturday shifts to weeks that were already built. */
+function withGad5SaturdayShifts(state: RosterState): RosterState {
+  const existing = new Set(state.instances.map((instance) => instance.id));
+  const created = [];
+  for (const weekId of state.generatedWeekIds) {
+    const saturday = weekDates(weekId)[6];
+    for (const template of state.templates) {
+      if (
+        !template.active ||
+        template.unitId !== GAD5_UNIT_ID ||
+        template.weekday !== 6
+      ) {
+        continue;
+      }
+      const id = templateInstanceId(template.id, saturday);
+      if (existing.has(id)) continue;
+      created.push(
+        instanceFromTemplate(template, saturday, weekId, template.updatedAt),
+      );
+      existing.add(id);
+    }
+  }
+  if (created.length === 0) return state;
+  return { ...state, instances: [...state.instances, ...created] };
+}
+
+function keptLog(entries: AssignmentLogEntry[] | undefined): AssignmentLogEntry[] {
+  if (!Array.isArray(entries)) return [];
+  return entries.filter(
+    (entry) =>
+      entry &&
+      typeof entry.id === "string" &&
+      typeof entry.summary === "string" &&
+      typeof entry.weekId === "string",
+  );
+}
+
 /**
  * Keep saved shifts and manager assignments, and attach the delivered worker list.
  * A fresh save still starts with no assignments.
@@ -51,15 +119,23 @@ export function normalizeRosterState(state: RosterState): RosterState {
   const submissions = Array.isArray(state.availabilitySubmissions)
     ? state.availabilitySubmissions.filter((item) => known.has(item.workerId))
     : [];
-  const assignments = Array.isArray(state.assignments)
-    ? keptAssignments(state.assignments, state, known)
-    : [];
-  return {
+  const withTemplates = withGad5SaturdayShifts({
     ...state,
-    workers: seedWorkers(),
-    assignments,
+    templates: mergedTemplates(state.templates),
+    workers: mergedWorkers(state.workers),
     specialShifts: specialShifts as SpecialShift[],
     availabilitySubmissions: submissions as WorkerAvailabilitySubmission[],
+    publishedWeekIds: Array.isArray(state.publishedWeekIds)
+      ? state.publishedWeekIds.filter((id) => typeof id === "string")
+      : [],
+    assignmentLog: keptLog(state.assignmentLog),
+  });
+  const assignments = Array.isArray(state.assignments)
+    ? keptAssignments(state.assignments, withTemplates, known)
+    : [];
+  return {
+    ...withTemplates,
+    assignments,
   };
 }
 

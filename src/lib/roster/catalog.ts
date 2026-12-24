@@ -51,7 +51,7 @@ function templatesFor(
   return templates;
 }
 
-/** Only hours that were actually provided. Gad-5 Saturday has no template. */
+/** Only hours that were actually provided. */
 export function seedTemplates(): ShiftTemplate[] {
   return [
     ...templatesFor(
@@ -126,6 +126,15 @@ export function seedTemplates(): ShiftTemplate[] {
       [5],
     ),
     ...templatesFor(
+      GAD5_UNIT_ID,
+      {
+        morning: ["03:30", "11:30"],
+        afternoon: ["11:30", "19:30"],
+        night: ["19:30", "03:30"],
+      },
+      [6],
+    ),
+    ...templatesFor(
       "gad-6",
       {
         morning: ["10:00", "18:00"],
@@ -148,6 +157,8 @@ export function createInitialRosterState(): RosterState {
     generatedWeekIds: [],
     specialShifts: [],
     availabilitySubmissions: [],
+    publishedWeekIds: [],
+    assignmentLog: [],
   };
 }
 

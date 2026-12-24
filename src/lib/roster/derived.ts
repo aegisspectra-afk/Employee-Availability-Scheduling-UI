@@ -220,6 +220,33 @@ export function searchWorkers(workers: Worker[], query: string): Worker[] {
   return active.filter((worker) => worker.displayName.includes(needle));
 }
 
+export type WeekStaffing = {
+  required: number;
+  assigned: number;
+  shortages: number;
+  fillPercent: number;
+};
+
+/** Staffing totals for one week, from real instances and assignments. */
+export function weekStaffing(state: RosterState, weekId: string): WeekStaffing {
+  const instances = weekInstances(state, weekId);
+  const required = instances.reduce(
+    (sum, instance) => sum + instance.requiredHeadcount,
+    0,
+  );
+  const assigned = instances.reduce(
+    (sum, instance) => sum + assignedCount(state.assignments, instance.id),
+    0,
+  );
+  const shortages = instances.reduce((sum, instance) => {
+    const gap = instance.requiredHeadcount - assignedCount(state.assignments, instance.id);
+    return sum + Math.max(0, gap);
+  }, 0);
+  const fillPercent =
+    required === 0 ? 0 : Math.round((assigned / required) * 1000) / 10;
+  return { required, assigned, shortages, fillPercent };
+}
+
 export function deriveWeek(state: RosterState, weekId: string): WeekDerived {
   return {
     shortages: shortagesForWeek(state, weekId),
