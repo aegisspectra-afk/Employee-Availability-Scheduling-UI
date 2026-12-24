@@ -2,7 +2,6 @@
 
 import { Search } from "lucide-react";
 import { plannedHoursForWorker, searchWorkers } from "@/lib/roster/derived";
-import { formatDurationHours } from "@/lib/roster/time";
 import type { RosterState, Worker } from "@/lib/roster/types";
 
 export type WorkerFilter = "all" | "unassigned" | "assigned";
@@ -16,7 +15,6 @@ type UnitWorkerRailProps = {
   onQueryChange: (query: string) => void;
   onFilterChange: (filter: WorkerFilter) => void;
   onOpenWorker: (workerId: string) => void;
-  onSaveProfile: (workerId: string, patch: { role: string; unit: string }) => void;
   scrollable?: boolean;
 };
 
@@ -26,60 +24,27 @@ const FILTERS: Array<{ id: WorkerFilter; label: string }> = [
   { id: "assigned", label: "משובצים" },
 ];
 
-function WorkerCard({
+function WorkerRow({
   worker,
-  hours,
-  assigned,
   onOpenWorker,
-  onSaveProfile,
 }: {
   worker: Worker;
-  hours: number;
-  assigned: boolean;
   onOpenWorker: (workerId: string) => void;
-  onSaveProfile: (workerId: string, patch: { role: string; unit: string }) => void;
 }) {
   return (
     <li>
-      <article
+      <button
+        type="button"
         draggable
         onDragStart={(event) => {
           event.dataTransfer.setData("text/worker-id", worker.id);
           event.dataTransfer.effectAllowed = "copy";
         }}
-        className="rounded-xl border border-slate-100 bg-white px-2 py-2"
+        onClick={() => onOpenWorker(worker.id)}
+        className="w-full break-words rounded-lg border border-slate-100 bg-white px-2 py-1.5 text-right text-sm font-medium leading-5 text-slate-800"
       >
-        <button
-          type="button"
-          onClick={() => onOpenWorker(worker.id)}
-          className="w-full break-words text-right text-sm font-medium leading-5 text-slate-800"
-        >
-          {worker.displayName}
-        </button>
-        <p className="mt-1 text-[11px] text-slate-500">
-          {assigned ? "משובץ" : "פנוי"} · {formatDurationHours(hours)} שע׳
-        </p>
-        <label className="mt-1 block text-[10px] text-slate-500">
-          תפקיד
-          <input
-            value={worker.role}
-            onChange={(event) =>
-              onSaveProfile(worker.id, { role: event.target.value, unit: worker.unit })
-            }
-            className="mt-0.5 w-full rounded-md border border-slate-200 px-1.5 py-1 text-xs text-slate-800"
-          />
-        </label>
-        <label className="mt-1 block text-[10px] text-slate-500">
-          יחידה
-          <input
-            value={worker.unit}
-            onChange={(event) =>
-              onSaveProfile(worker.id, { role: worker.role, unit: event.target.value })
-            }
-            className="mt-0.5 w-full rounded-md border border-slate-200 px-1.5 py-1 text-xs text-slate-800"
-          />
-        </label>
-      </article>
+        {worker.displayName}
+      </button>
     </li>
   );
 }
@@ -93,7 +58,6 @@ export function UnitWorkerRail({
   onQueryChange,
   onFilterChange,
   onOpenWorker,
-  onSaveProfile,
   scrollable = false,
 }: UnitWorkerRailProps) {
   const searched = searchWorkers(state.workers, query);
@@ -154,20 +118,14 @@ export function UnitWorkerRail({
         {visible.length === 0 ? (
           <p className="text-sm text-slate-500">לא נמצאו עובדים לסינון זה.</p>
         ) : (
-          <ul className="space-y-2">
-            {visible.map((worker) => {
-              const planned = plannedHoursForWorker(state, worker.id, weekId);
-              return (
-                <WorkerCard
-                  key={worker.id}
-                  worker={worker}
-                  hours={planned.hours}
-                  assigned={planned.shiftCount > 0}
-                  onOpenWorker={onOpenWorker}
-                  onSaveProfile={onSaveProfile}
-                />
-              );
-            })}
+          <ul className="space-y-1">
+            {visible.map((worker) => (
+              <WorkerRow
+                key={worker.id}
+                worker={worker}
+                onOpenWorker={onOpenWorker}
+              />
+            ))}
           </ul>
         )}
       </div>

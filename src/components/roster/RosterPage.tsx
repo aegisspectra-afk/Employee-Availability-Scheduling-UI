@@ -87,7 +87,6 @@ export function RosterPage() {
     tryRemove,
     tryReplace,
     changeHeadcount,
-    saveWorkerProfile,
     publishWeek,
   } = useRoster();
 
@@ -388,9 +387,6 @@ export function RosterPage() {
               onQueryChange={setQuery}
               onFilterChange={setWorkerFilter}
               onOpenWorker={setOpenWorkerId}
-              onSaveProfile={(workerId, patch) => {
-                saveWorkerProfile(workerId, patch);
-              }}
               scrollable
             />
           </div>
@@ -456,9 +452,6 @@ export function RosterPage() {
               onOpenWorker={(workerId) => {
                 setOpenWorkerId(workerId);
                 setWorkersOpen(false);
-              }}
-              onSaveProfile={(workerId, patch) => {
-                saveWorkerProfile(workerId, patch);
               }}
               scrollable
             />
