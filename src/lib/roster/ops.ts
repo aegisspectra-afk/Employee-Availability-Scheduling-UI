@@ -1,8 +1,8 @@
 import type { ShiftType } from "../types";
 import {
+  ASSIGNMENT_UNUSED_MESSAGE,
   REQUIRED_HEADCOUNT,
   SPECIAL_DUTY_KINDS,
-  WORKERS_PENDING_MESSAGE,
 } from "./constants";
 import { isClockTime } from "./time";
 import {
@@ -11,6 +11,7 @@ import {
   weekIdForStartDate,
 } from "./week";
 import type {
+  AvailabilityCellRef,
   RosterState,
   ShiftInstance,
   SpecialDutyKind,
@@ -120,62 +121,27 @@ export function cancelInstance(
   };
 }
 
-function workersReady(state: RosterState): boolean {
-  return state.workers.some((worker) => worker.active);
-}
-
+/** Assignment stays unused until a worker has submitted availability. */
 export function assignWorker(
   state: RosterState,
   instanceId: string,
   workerId: string,
   now: string = new Date().toISOString(),
 ): OpResult {
-  if (!workersReady(state)) return fail(WORKERS_PENDING_MESSAGE);
-  const worker = state.workers.find((item) => item.id === workerId && item.active);
-  if (!worker) return fail("העובד לא נמצא ברשימה");
-  const instance = state.instances.find((item) => item.id === instanceId && !item.cancelled);
-  if (!instance) return fail("המשמרת לא נמצאה");
-  if (
-    state.assignments.some(
-      (assignment) =>
-        assignment.shiftInstanceId === instanceId && assignment.workerId === workerId,
-    )
-  ) {
-    return fail("העובד כבר משובץ למשמרת זו");
-  }
-
-  return {
-    ok: true,
-    state: {
-      ...state,
-      assignments: [
-        ...state.assignments,
-        {
-          id: `asg-${instanceId}-${workerId}-${now}`,
-          shiftInstanceId: instanceId,
-          workerId,
-          assignedAt: now,
-        },
-      ],
-    },
-  };
+  void state;
+  void instanceId;
+  void workerId;
+  void now;
+  return fail(ASSIGNMENT_UNUSED_MESSAGE);
 }
 
 export function removeAssignment(
   state: RosterState,
   assignmentId: string,
 ): OpResult {
-  if (!workersReady(state)) return fail(WORKERS_PENDING_MESSAGE);
-  if (!state.assignments.some((assignment) => assignment.id === assignmentId)) {
-    return fail("השיבוץ לא נמצא");
-  }
-  return {
-    ok: true,
-    state: {
-      ...state,
-      assignments: state.assignments.filter((assignment) => assignment.id !== assignmentId),
-    },
-  };
+  void state;
+  void assignmentId;
+  return fail(ASSIGNMENT_UNUSED_MESSAGE);
 }
 
 export function moveAssignment(
@@ -184,16 +150,69 @@ export function moveAssignment(
   targetInstanceId: string,
   now: string = new Date().toISOString(),
 ): OpResult {
-  if (!workersReady(state)) return fail(WORKERS_PENDING_MESSAGE);
-  const assignment = state.assignments.find((item) => item.id === assignmentId);
-  if (!assignment) return fail("השיבוץ לא נמצא");
-  const removed = removeAssignment(state, assignmentId);
-  if (!removed.ok) return removed;
-  return assignWorker(removed.state, targetInstanceId, assignment.workerId, now);
+  void state;
+  void assignmentId;
+  void targetInstanceId;
+  void now;
+  return fail(ASSIGNMENT_UNUSED_MESSAGE);
 }
 
 export function assignmentBlockedReason(state: RosterState): string | null {
-  return workersReady(state) ? null : WORKERS_PENDING_MESSAGE;
+  void state;
+  return ASSIGNMENT_UNUSED_MESSAGE;
+}
+
+function isAvailabilityCell(value: AvailabilityCellRef): boolean {
+  return (
+    Number.isInteger(value.day) &&
+    value.day >= 0 &&
+    value.day <= 6 &&
+    (value.shift === "morning" ||
+      value.shift === "afternoon" ||
+      value.shift === "night")
+  );
+}
+
+/** Stores only the cells this worker marked. Does not assign anyone. */
+export function submitWorkerAvailability(
+  state: RosterState,
+  input: {
+    workerId: string;
+    weekId: string;
+    available: AvailabilityCellRef[];
+  },
+  now: string = new Date().toISOString(),
+): OpResult {
+  const worker = state.workers.find((item) => item.id === input.workerId && item.active);
+  if (!worker) return fail("העובד לא נמצא ברשימה");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.weekId)) return fail("השבוע אינו תקין");
+  if (!input.available.every(isAvailabilityCell)) {
+    return fail("תא זמינות אינו תקין");
+  }
+
+  const unique = new Map<string, AvailabilityCellRef>();
+  for (const cell of input.available) {
+    unique.set(`${cell.day}-${cell.shift}`, { day: cell.day, shift: cell.shift });
+  }
+
+  const nextSubmission = {
+    workerId: input.workerId,
+    weekId: input.weekId,
+    submittedAt: now,
+    available: [...unique.values()],
+  };
+  const rest = (state.availabilitySubmissions ?? []).filter(
+    (item) => !(item.workerId === input.workerId && item.weekId === input.weekId),
+  );
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      assignments: [],
+      availabilitySubmissions: [...rest, nextSubmission],
+    },
+  };
 }
 
 function isSpecialDutyKind(value: string): value is SpecialDutyKind {

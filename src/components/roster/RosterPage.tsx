@@ -14,6 +14,7 @@ import {
 } from "@/lib/roster/constants";
 import type { ShiftInstance, SpecialDutyKind, SpecialShift } from "@/lib/roster/types";
 import { BlockedAssignmentDialog } from "./BlockedAssignmentDialog";
+import { WorkerAvailabilityDialog } from "./WorkerAvailabilityDialog";
 import { ResetScheduleDialog } from "./ResetScheduleDialog";
 import { RosterBoard } from "./RosterBoard";
 import { ScheduleActionBar } from "./ScheduleActionBar";
@@ -73,6 +74,7 @@ export function RosterPage() {
     editSpecial,
     cancelSpecial,
     resetWeek,
+    submitAvailability,
   } = useRoster();
 
   const width = useSyncExternalStore(
@@ -95,6 +97,7 @@ export function RosterPage() {
   const [workersOpen, setWorkersOpen] = useState(false);
   const [specialCreate, setSpecialCreate] = useState<SpecialDutyKind | null>(null);
   const [specialEdit, setSpecialEdit] = useState<SpecialShift | null>(null);
+  const [openWorkerId, setOpenWorkerId] = useState<string | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -161,6 +164,9 @@ export function RosterPage() {
 
   const isCurrentWeek = weekId === getWeekId();
   const defaultSpecialDate = visibleDates[0] ?? weekId;
+  const openWorker = openWorkerId
+    ? state.workers.find((worker) => worker.id === openWorkerId)
+    : undefined;
 
   const showShortages = () => {
     const first = derived.shortages.find((item) => visibleDates.includes(item.startDate));
@@ -175,8 +181,8 @@ export function RosterPage() {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-[image:var(--page-gradient)] text-slate-900">
-      <header className="shrink-0 border-b border-slate-200/80 bg-white/95">
+    <div className="min-h-dvh overflow-x-auto bg-[image:var(--page-gradient)] text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95">
         <div className="space-y-2 px-3 py-2.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -289,41 +295,38 @@ export function RosterPage() {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 gap-3 p-3">
+      <div className="flex items-start gap-3 p-3">
         {!drawerRail && (
-          <div className="h-full w-64 shrink-0">
+          <div className="w-64 shrink-0">
             <UnitWorkerRail
               bodyName={PATROL_BODY_NAME}
               workers={state.workers}
               query={query}
               onQueryChange={setQuery}
+              onOpenWorker={setOpenWorkerId}
             />
           </div>
         )}
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          <div className="flex min-h-0 flex-[3] flex-col">
-            <RosterBoard
-              weekId={weekId}
-              state={state}
-              derived={derived}
-              visibleDays={visibleDays}
-              layout={phone ? "stack" : "grid"}
-              onCreate={(unitId, startDate) => setCreateTarget({ unitId, startDate })}
-              onEdit={setEditTarget}
-              onAddWorker={() => setAssignTarget({ action: "add" })}
-              onBlockedAction={(action) => setAssignTarget({ action })}
-            />
-          </div>
-          <div className="flex min-h-[12rem] flex-[1.15] flex-col sm:min-h-0">
-            <SpecialDutyBoard
-              shifts={state.specialShifts ?? []}
-              visibleDates={visibleDates}
-              onDefine={setSpecialCreate}
-              onEdit={setSpecialEdit}
-              onAddWorker={() => setAssignTarget({ action: "add" })}
-            />
-          </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <RosterBoard
+            weekId={weekId}
+            state={state}
+            derived={derived}
+            visibleDays={visibleDays}
+            layout={phone ? "stack" : "grid"}
+            onCreate={(unitId, startDate) => setCreateTarget({ unitId, startDate })}
+            onEdit={setEditTarget}
+            onAddWorker={() => setAssignTarget({ action: "add" })}
+            onBlockedAction={(action) => setAssignTarget({ action })}
+          />
+          <SpecialDutyBoard
+            shifts={state.specialShifts ?? []}
+            visibleDates={visibleDates}
+            onDefine={setSpecialCreate}
+            onEdit={setSpecialEdit}
+            onAddWorker={() => setAssignTarget({ action: "add" })}
+          />
         </div>
       </div>
 
@@ -335,12 +338,13 @@ export function RosterPage() {
             className="absolute inset-0"
             onClick={() => setWorkersOpen(false)}
           />
-          <div className="relative z-10 h-full w-[min(100%,20rem)] p-3">
+          <div className="relative z-10 h-full w-[min(100%,22rem)] p-3">
             <UnitWorkerRail
               bodyName={PATROL_BODY_NAME}
               workers={state.workers}
               query={query}
               onQueryChange={setQuery}
+              onOpenWorker={setOpenWorkerId}
             />
           </div>
         </div>
@@ -439,6 +443,21 @@ export function RosterPage() {
         <BlockedAssignmentDialog
           actionLabel={ACTION_LABELS[assignTarget.action]}
           onClose={() => setAssignTarget(null)}
+        />
+      )}
+
+      {openWorker && weekId && (
+        <WorkerAvailabilityDialog
+          worker={openWorker}
+          weekId={weekId}
+          state={state}
+          onClose={() => setOpenWorkerId(null)}
+          onSubmit={(available) => {
+            const error = submitAvailability(openWorker.id, available);
+            if (error) return error;
+            showToast("הזמינות הוגשה");
+            return null;
+          }}
         />
       )}
 

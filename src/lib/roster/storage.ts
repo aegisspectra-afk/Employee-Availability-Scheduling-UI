@@ -1,7 +1,12 @@
 import { STORAGE_KEY } from "../constants";
 import { createInitialRosterState } from "./catalog";
 import { ROSTER_STORAGE_KEY, ROSTER_STORAGE_VERSION } from "./constants";
-import type { RosterState, SpecialShift } from "./types";
+import type {
+  RosterState,
+  SpecialShift,
+  WorkerAvailabilitySubmission,
+} from "./types";
+import { approvedWorkerIds, seedWorkers } from "./workers";
 
 function isRosterState(value: unknown): value is RosterState {
   if (!value || typeof value !== "object") return false;
@@ -17,16 +22,24 @@ function isRosterState(value: unknown): value is RosterState {
   );
 }
 
-/** Older saves from this key have no special-area shifts. Missing means empty. */
+/**
+ * Keep saved shifts, attach the delivered worker list, and leave slots empty.
+ * Version stays 1 so an existing g1-roster-v1 save is not discarded.
+ */
 export function normalizeRosterState(state: RosterState): RosterState {
   const specialShifts = Array.isArray(state.specialShifts)
     ? state.specialShifts
     : [];
+  const known = approvedWorkerIds();
+  const submissions = Array.isArray(state.availabilitySubmissions)
+    ? state.availabilitySubmissions.filter((item) => known.has(item.workerId))
+    : [];
   return {
     ...state,
-    workers: state.workers,
-    assignments: state.assignments,
+    workers: seedWorkers(),
+    assignments: [],
     specialShifts: specialShifts as SpecialShift[],
+    availabilitySubmissions: submissions as WorkerAvailabilitySubmission[],
   };
 }
 

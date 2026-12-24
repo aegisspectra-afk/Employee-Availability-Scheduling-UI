@@ -48,12 +48,32 @@ export type ShiftAssignment = {
   assignedAt: string;
 };
 
-/** Placeholder until the real employee list arrives. Seed stays empty. */
+/** Delivered employee list. Names only: no phone, unit, or employment scope. */
 export type Worker = {
   id: string;
   displayName: string;
   active: boolean;
 };
+
+export type AvailabilityCellRef = {
+  /** 0 = Sunday … 6 = Saturday */
+  day: number;
+  shift: ShiftType;
+};
+
+/** A worker's submitted availability for one week. Absent until they submit. */
+export type WorkerAvailabilitySubmission = {
+  workerId: string;
+  weekId: string;
+  submittedAt: string;
+  available: AvailabilityCellRef[];
+};
+
+export type AvailabilityMark =
+  | "submitted-and-assigned"
+  | "submitted-not-assigned"
+  | "assigned-without-submission"
+  | "empty";
 
 export type SpecialDutyKind = "overlaps" | "training" | "ranges";
 
@@ -79,6 +99,7 @@ export type RosterState = {
   workers: Worker[];
   generatedWeekIds: string[];
   specialShifts: SpecialShift[];
+  availabilitySubmissions: WorkerAvailabilitySubmission[];
 };
 
 export type ClockInterval = {

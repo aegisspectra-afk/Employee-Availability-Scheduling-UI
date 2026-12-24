@@ -52,15 +52,15 @@ export function RosterBoard({
   return (
     <section
       aria-label="לוח סיור שבועי"
-      className="min-h-0 flex-1 overflow-auto rounded-2xl border border-slate-200 bg-white shadow-sm"
+      className="rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
       <div
-        className={layout === "grid" ? "w-full min-w-[52rem]" : "min-w-0"}
+        className={layout === "grid" ? "w-full min-w-[68rem]" : "min-w-0"}
         style={
           layout === "grid"
             ? {
                 display: "grid",
-                gridTemplateColumns: `5.75rem repeat(${visibleDays.length}, minmax(6.35rem, 1fr))`,
+                gridTemplateColumns: `7rem repeat(${visibleDays.length}, minmax(8.25rem, 1fr))`,
               }
             : undefined
         }
@@ -164,7 +164,7 @@ function UnitBlock({
       <div
         key={`${unitId}-${startDate}`}
         className={[
-          "min-w-0 border-b border-slate-100 p-2",
+          "min-w-0 border-b border-slate-100 p-3",
           isWeekendDayIndex(dayIndex) ? "bg-slate-50/80" : "bg-white",
         ].join(" ")}
       >

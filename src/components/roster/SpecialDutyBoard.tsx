@@ -4,7 +4,7 @@ import {
   SPECIAL_DUTY_KINDS,
   SPECIAL_DUTY_LABELS,
   SPECIAL_HEADCOUNT_MESSAGE,
-  WORKERS_PENDING_MESSAGE,
+  ASSIGNMENT_UNUSED_MESSAGE,
 } from "@/lib/roster/constants";
 import type { SpecialDutyKind, SpecialShift } from "@/lib/roster/types";
 import { ClockRange } from "./ClockRange";
@@ -29,7 +29,7 @@ export function SpecialDutyBoard({
   return (
     <section
       aria-label="חפיפות / הדרכות / מטווחים"
-      className="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white shadow-sm"
+      className="rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
       <div className="border-b border-slate-100 px-3 py-2">
         <h2 className="text-sm font-bold text-slate-900">חפיפות / הדרכות / מטווחים</h2>
@@ -37,7 +37,7 @@ export function SpecialDutyBoard({
           אזור נפרד ממשמרות הסיור. אין שעות מוגדרות מראש.
         </p>
       </div>
-      <div className="grid min-h-0 flex-1 gap-2 overflow-y-auto p-3 md:grid-cols-3">
+      <div className="grid gap-2 p-3 md:grid-cols-3">
         {SPECIAL_DUTY_KINDS.map((kind) => {
           const group = shifts
             .filter(
@@ -88,7 +88,7 @@ export function SpecialDutyBoard({
                       <p className="mt-1 text-[11px] text-slate-500">
                         {SPECIAL_HEADCOUNT_MESSAGE}
                       </p>
-                      <p className="text-[11px] text-amber-800">{WORKERS_PENDING_MESSAGE}</p>
+                      <p className="text-[11px] text-amber-800">{ASSIGNMENT_UNUSED_MESSAGE}</p>
                       <div className="mt-2 flex gap-1">
                         <button
                           type="button"

@@ -49,7 +49,7 @@ export function ShiftSlotCard({
     <article
       id={`shift-${instance.id}`}
       className={[
-        "rounded-lg border p-2",
+        "rounded-lg border p-2.5",
         theme.header,
         shortage ? "border-orange-500 ring-1 ring-orange-300" : "",
         full ? "border-emerald-500 ring-1 ring-emerald-200" : "",

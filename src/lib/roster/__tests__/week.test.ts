@@ -14,10 +14,14 @@ const WEEK = "2026-12-20";
 const NOW = "2026-12-20T08:00:00.000Z";
 
 describe("seed catalog", () => {
-  it("seeds nine units, approved templates, and no workers or assignments", () => {
+  it("seeds nine units, approved templates, the delivered workers, and no assignments", () => {
     const state = createInitialRosterState();
     expect(state.units).toHaveLength(9);
-    expect(state.workers).toEqual([]);
+    expect(state.workers).toHaveLength(44);
+    expect(state.workers.map((worker) => worker.displayName)).toContain('יובל לוי - קב"ט');
+    expect(state.workers.every((worker) => worker.displayName === worker.displayName.trim())).toBe(
+      true,
+    );
     expect(state.assignments).toEqual([]);
     expect(state.instances).toEqual([]);
     expect(state.templates.every((template) => template.requiredHeadcount === 1)).toBe(

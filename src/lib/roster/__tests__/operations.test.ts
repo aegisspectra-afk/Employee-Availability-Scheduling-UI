@@ -20,7 +20,8 @@ describe("special area and reset", () => {
   it("starts with no special shifts and does not seed hours", () => {
     const state = createInitialRosterState();
     expect(state.specialShifts).toEqual([]);
-    expect(state.workers).toEqual([]);
+    expect(state.workers).toHaveLength(44);
+    expect(state.assignments).toEqual([]);
   });
 
   it("rejects a special shift that is missing explicit hours", () => {
@@ -111,7 +112,8 @@ describe("special area and reset", () => {
     expect(morning?.cancelled).toBe(false);
     expect(reset.specialShifts).toEqual([]);
     expect(reset.assignments).toEqual([]);
-    expect(reset.workers).toEqual([]);
+    expect(reset.workers).toHaveLength(44);
+    expect(reset.assignments).toEqual([]);
   });
 
   it("cancels a special shift without touching patrol instances", () => {

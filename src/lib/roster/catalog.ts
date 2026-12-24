@@ -6,6 +6,7 @@ import {
   WEEKDAY_TOKENS,
 } from "./constants";
 import type { PatrolUnit, RosterState, ShiftTemplate } from "./types";
+import { seedWorkers } from "./workers";
 
 export const PATROL_UNITS: PatrolUnit[] = [
   { id: "shefela-2", nameHe: "שפלה 2", sortOrder: 1, active: true },
@@ -143,9 +144,10 @@ export function createInitialRosterState(): RosterState {
     templates: seedTemplates(),
     instances: [],
     assignments: [],
-    workers: [],
+    workers: seedWorkers(),
     generatedWeekIds: [],
     specialShifts: [],
+    availabilitySubmissions: [],
   };
 }
 

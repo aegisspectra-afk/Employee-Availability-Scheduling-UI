@@ -15,11 +15,16 @@ import {
   removeAssignment,
   resetWeekToTemplates,
   updateInstanceTimes,
+  submitWorkerAvailability,
   updateSpecialShift,
 } from "@/lib/roster/ops";
 import { loadRosterState, saveRosterState } from "@/lib/roster/storage";
 import { applyTemplatesToGeneratedWeek, generateWeek } from "@/lib/roster/week";
-import type { RosterState, SpecialDutyKind } from "@/lib/roster/types";
+import type {
+  AvailabilityCellRef,
+  RosterState,
+  SpecialDutyKind,
+} from "@/lib/roster/types";
 
 function persist(next: RosterState): RosterState {
   saveRosterState(next);
@@ -235,6 +240,27 @@ export function useRoster() {
     commit((latest) => resetWeekToTemplates(latest, weekId));
   }, [commit, weekId]);
 
+  const submitAvailability = useCallback(
+    (workerId: string, available: AvailabilityCellRef[]) => {
+      if (!weekId) return "השבוע אינו תקין";
+      let resultError: string | null = null;
+      commit((latest) => {
+        const result = submitWorkerAvailability(latest, {
+          workerId,
+          weekId,
+          available,
+        });
+        if (!result.ok) {
+          resultError = result.error;
+          return latest;
+        }
+        return result.state;
+      });
+      return resultError;
+    },
+    [commit, weekId],
+  );
+
   const tryRemove = useCallback((assignmentId: string) => {
     const latest = loadRosterState();
     const result = removeAssignment(latest, assignmentId);
@@ -264,6 +290,7 @@ export function useRoster() {
     editSpecial,
     cancelSpecial,
     resetWeek,
+    submitAvailability,
     tryAssign,
     tryMove,
     tryRemove,
