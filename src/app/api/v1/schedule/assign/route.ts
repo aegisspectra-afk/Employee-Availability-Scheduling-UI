@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { canProceed, evaluateAssignment, worstStatus } from "@/lib/workforce/compliance";
 import { isResponse, requireApiUser } from "@/lib/workforce/api";
 import { canEditSchedule } from "@/lib/workforce/rbac";
-import { audit, getState, newId, updateState } from "@/lib/workforce/store";
+import { audit, getState, newId, notifyEmployee, recordCompliance, updateState } from "@/lib/workforce/store";
 
 export async function POST(request: Request) {
   const user = await requireApiUser();
@@ -16,6 +16,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: { message: "אין הרשאה." } }, { status: 403 });
   }
   const findings = evaluateAssignment(state, employee, shift);
+  updateState((draft) => {
+    recordCompliance(draft, {
+      actorUserId: user.userId,
+      action: "assign",
+      employeeId: employee.id,
+      shiftId: shift.id,
+      findings,
+    });
+  });
   if (!canProceed(findings)) {
     return NextResponse.json({ error: { message: findings.find((item) => item.status === "BLOCK")?.message ?? "נחסם." }, findings }, { status: 409 });
   }
@@ -27,6 +36,9 @@ export async function POST(request: Request) {
       state: shift.published ? "published" : "draft",
     });
     audit(draft, user.userId, "assign", `${employee.id} -> ${shift.id}`);
+    if (shift.published) {
+      notifyEmployee(draft, employee.id, "שובצת למשמרת", `${shift.startDate} ${shift.startTime}–${shift.endTime}`);
+    }
   });
   return NextResponse.json({ ok: true, findings, status: worstStatus(findings) });
 }

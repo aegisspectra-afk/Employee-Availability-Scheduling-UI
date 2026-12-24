@@ -125,6 +125,53 @@ export type AttendanceRecord = {
   actualEnd: string | null;
   overtimeMinutes: number;
   lateMinutes: number;
+  absent: boolean;
+};
+
+export type NotificationRecord = {
+  id: string;
+  userId: string;
+  at: string;
+  title: string;
+  body: string;
+  read: boolean;
+};
+
+export type ComplianceCheckRecord = {
+  id: string;
+  at: string;
+  actorUserId: string;
+  action: string;
+  employeeId: string | null;
+  shiftId: string | null;
+  ruleVersion: string;
+  findings: ComplianceFinding[];
+  outcome: ComplianceStatus;
+};
+
+export type LaborRuleVersion = {
+  version: string;
+  effectiveFrom: string;
+  approvedBy: string;
+  weeklyHours: number;
+  dailyHoursMax: number;
+  minRestHours: number;
+  weeklyRestHours: number;
+  patrolShiftHours: number;
+  handoverMinutes: number;
+  weeklyOvertimeCap: number;
+};
+
+export type DayStructureRecord = {
+  unitId: string;
+  date: string;
+  structure: "three-eight" | "two-twelve";
+};
+
+export type LeaveBalanceView = {
+  employeeId: string;
+  computable: boolean;
+  reason: string | null;
 };
 
 export type ScheduleVersion = {
@@ -180,6 +227,10 @@ export type WorkforceState = {
   versions: ScheduleVersion[];
   audit: AuditEntry[];
   accounts: AuthAccount[];
+  notifications: NotificationRecord[];
+  complianceChecks: ComplianceCheckRecord[];
+  laborRuleVersions: LaborRuleVersion[];
+  dayStructures: DayStructureRecord[];
   laborRules: {
     version: string;
     weeklyHours: number;
@@ -188,5 +239,6 @@ export type WorkforceState = {
     weeklyRestHours: number;
     patrolShiftHours: number;
     handoverMinutes: number;
+    weeklyOvertimeCap: number;
   };
 };

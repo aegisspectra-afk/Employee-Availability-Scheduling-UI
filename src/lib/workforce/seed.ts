@@ -139,6 +139,23 @@ export function createSeedState(now = new Date().toISOString()): WorkforceState 
     versions: [],
     audit: [],
     accounts,
+    notifications: [],
+    complianceChecks: [],
+    laborRuleVersions: [
+      {
+        version: "il-baseline-2026-12",
+        effectiveFrom: "2026-12-01",
+        approvedBy: "seed",
+        weeklyHours: 42,
+        dailyHoursMax: 12,
+        minRestHours: 8,
+        weeklyRestHours: 36,
+        patrolShiftHours: 8,
+        handoverMinutes: 60,
+        weeklyOvertimeCap: 16,
+      },
+    ],
+    dayStructures: [],
     laborRules: {
       version: "il-baseline-2026-12",
       weeklyHours: 42,
@@ -147,6 +164,7 @@ export function createSeedState(now = new Date().toISOString()): WorkforceState 
       weeklyRestHours: 36,
       patrolShiftHours: 8,
       handoverMinutes: 60,
+      weeklyOvertimeCap: 16,
     },
   };
 }

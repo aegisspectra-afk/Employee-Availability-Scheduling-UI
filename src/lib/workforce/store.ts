@@ -2,19 +2,48 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { addCalendarDays, weekdayOfDate } from "@/lib/roster/time";
+import { TWELVE_HOUR_SHIFTS } from "@/lib/roster/structure";
 import { createSeedState } from "./seed";
-import type { AuditEntry, WorkforceState } from "./types";
+import type {
+  AuditEntry,
+  ComplianceCheckRecord,
+  ComplianceFinding,
+  NotificationRecord,
+  WorkforceState,
+} from "./types";
+import { worstStatus } from "./compliance";
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "workforce.json");
 
 let memory: WorkforceState | null = null;
 
+function normalize(state: WorkforceState): WorkforceState {
+  state.notifications ??= [];
+  state.complianceChecks ??= [];
+  state.dayStructures ??= [];
+  state.laborRules.weeklyOvertimeCap ??= 16;
+  state.laborRuleVersions ??= [
+    {
+      effectiveFrom: "2026-12-01",
+      approvedBy: "seed",
+      ...state.laborRules,
+    },
+  ];
+  for (const employee of state.employees) {
+    employee.weeklyRestDay ??= null;
+  }
+  for (const row of state.attendance) {
+    row.absent ??= false;
+  }
+  return state;
+}
+
 function load(): WorkforceState {
   if (memory) return memory;
   try {
     const raw = readFileSync(DATA_FILE, "utf8");
-    memory = JSON.parse(raw) as WorkforceState;
+    memory = normalize(JSON.parse(raw) as WorkforceState);
     return memory;
   } catch {
     memory = createSeedState();
@@ -56,6 +85,47 @@ export function audit(state: WorkforceState, actorUserId: string, action: string
   state.audit.unshift(entry);
 }
 
+export function notify(state: WorkforceState, userId: string, title: string, body: string) {
+  const entry: NotificationRecord = {
+    id: randomUUID(),
+    userId,
+    at: new Date().toISOString(),
+    title,
+    body,
+    read: false,
+  };
+  state.notifications.unshift(entry);
+}
+
+export function notifyEmployee(state: WorkforceState, employeeId: string, title: string, body: string) {
+  const account = state.accounts.find((item) => item.employeeId === employeeId);
+  if (account) notify(state, account.userId, title, body);
+}
+
+export function recordCompliance(
+  state: WorkforceState,
+  input: {
+    actorUserId: string;
+    action: string;
+    employeeId?: string | null;
+    shiftId?: string | null;
+    findings: ComplianceFinding[];
+  },
+) {
+  const entry: ComplianceCheckRecord = {
+    id: randomUUID(),
+    at: new Date().toISOString(),
+    actorUserId: input.actorUserId,
+    action: input.action,
+    employeeId: input.employeeId ?? null,
+    shiftId: input.shiftId ?? null,
+    ruleVersion: state.laborRules.version,
+    findings: input.findings,
+    outcome: worstStatus(input.findings),
+  };
+  state.complianceChecks.unshift(entry);
+}
+
 export function generateWeek(state: WorkforceState, weekStart: string) {
   const existing = state.shifts.some((shift) => shift.weekStart === weekStart);
   if (existing) return;
@@ -78,6 +148,81 @@ export function generateWeek(state: WorkforceState, weekStart: string) {
       });
     }
   }
+}
+
+export function applyDayStructure(
+  state: WorkforceState,
+  unitId: string,
+  date: string,
+  structure: "three-eight" | "two-twelve",
+): string | null {
+  const dayShifts = state.shifts.filter((shift) => shift.unitId === unitId && shift.startDate === date);
+  const assigned = dayShifts.some((shift) => state.assignments.some((row) => row.shiftId === shift.id));
+  if (assigned) return "לא ניתן לשנות מבנה יום עם שיבוצים בלי טיפול מפורש בשיבוצים.";
+
+  const weekStart = dayShifts[0]?.weekStart;
+  if (!weekStart) return "יש ליצור את שבוע הסידור לפני שינוי מבנה.";
+
+  if (structure === "two-twelve") {
+    for (const shift of dayShifts) {
+      if (shift.shiftType === "afternoon") shift.cancelled = true;
+    }
+    for (const target of TWELVE_HOUR_SHIFTS) {
+      const existing = dayShifts.find((shift) => shift.shiftType === target.shiftType);
+      if (existing) {
+        existing.cancelled = false;
+        existing.startTime = target.startTime;
+        existing.endTime = target.endTime;
+      } else {
+        state.shifts.push({
+          id: `${unitId}-${date}-${target.shiftType}-12h`,
+          organizationId: "45",
+          unitId,
+          weekStart,
+          startDate: date,
+          shiftType: target.shiftType,
+          startTime: target.startTime,
+          endTime: target.endTime,
+          requiredHeadcount: 1,
+          cancelled: false,
+          published: false,
+        });
+      }
+    }
+  } else {
+    const weekday = weekdayOfDate(date);
+    const templates = state.templates.filter((item) => item.unitId === unitId && item.weekday === weekday);
+    for (const shift of dayShifts) {
+      const template = templates.find((item) => item.shiftType === shift.shiftType);
+      if (!template) {
+        shift.cancelled = true;
+        continue;
+      }
+      shift.cancelled = false;
+      shift.startTime = template.startTime;
+      shift.endTime = template.endTime;
+    }
+    for (const template of templates) {
+      if (dayShifts.some((shift) => shift.shiftType === template.shiftType)) continue;
+      state.shifts.push({
+        id: `${template.id}@${date}`,
+        organizationId: "45",
+        unitId,
+        weekStart,
+        startDate: date,
+        shiftType: template.shiftType,
+        startTime: template.startTime,
+        endTime: template.endTime,
+        requiredHeadcount: 1,
+        cancelled: false,
+        published: false,
+      });
+    }
+  }
+
+  state.dayStructures = state.dayStructures.filter((item) => !(item.unitId === unitId && item.date === date));
+  state.dayStructures.push({ unitId, date, structure });
+  return null;
 }
 
 export function newId(): string {

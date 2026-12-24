@@ -29,6 +29,8 @@ export async function GET() {
       startDate: employee.startDate,
       employmentScope: employee.employmentScope,
       employmentType: employee.employmentType,
+      weeklyRestDay: employee.weeklyRestDay,
+      userId: employee.userId,
       nationalIdPresent: employee.nationalIdPresent,
     }));
   return NextResponse.json({ employees });

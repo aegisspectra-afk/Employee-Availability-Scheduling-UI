@@ -7,15 +7,19 @@ import { api } from "@/components/workforce/api";
 import { useSession } from "@/hooks/useSession";
 
 type Dashboard = {
-  activeEmployees: number;
   namedEmployees: number;
+  activeEmployees: number;
+  onDuty: number;
+  staffedShifts: number;
+  vehiclesNote: string;
   units: number;
-  shifts: number;
-  assignments: number;
-  shortages: number;
+  unitsWithShortage: number;
+  upcomingShifts: number;
+  onLeave: number;
+  complianceExceptions: number;
   pendingLeave: number;
   pendingSwaps: number;
-  publishedVersions: number;
+  emptySchedule: boolean;
 };
 
 export default function Home() {
@@ -39,10 +43,13 @@ export default function Home() {
     ? [
         ["עובדים ברשימה", data.namedEmployees],
         ["עובדים פעילים", data.activeEmployees],
+        ["במשמרת כרגע", data.onDuty],
+        ["משמרות מאוישות", data.staffedShifts],
         ["יחידות", data.units],
-        ["משמרות", data.shifts],
-        ["שיבוצים", data.assignments],
-        ["חוסרים", data.shortages],
+        ["יחידות עם חוסר", data.unitsWithShortage],
+        ["משמרות ב־24 השעות הקרובות", data.upcomingShifts],
+        ["בחופשה או היעדרות", data.onLeave],
+        ["חריגות בדיקה", data.complianceExceptions],
         ["חופשות ממתינות", data.pendingLeave],
         ["החלפות פתוחות", data.pendingSwaps],
       ]
@@ -50,7 +57,10 @@ export default function Home() {
 
   return (
     <PageFrame title="דשבורד">
-      {!data && <p className="text-sm text-slate-500">אין עדיין נתוני סידור. צרו שבוע במסך הסידור הכללי.</p>}
+      {data?.emptySchedule && (
+        <p className="mb-3 text-sm text-slate-500">אין עדיין נתוני סידור. צרו שבוע במסך הסידור הכללי.</p>
+      )}
+      {data && <p className="mb-3 text-sm text-slate-500">{data.vehiclesNote}</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map(([label, value]) => (
           <div key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-4">

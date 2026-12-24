@@ -44,6 +44,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ emplo
       "employmentScope",
       "employmentType",
     ] as const;
+    if ("weeklyRestDay" in body) {
+      const value = body.weeklyRestDay;
+      employee.weeklyRestDay = value === "" || value === null ? null : Number(value);
+    }
     for (const field of fields) {
       if (field in body) {
         (employee[field] as string | null) = (body[field] as string | null) ?? null;

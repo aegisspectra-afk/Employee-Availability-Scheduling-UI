@@ -33,4 +33,27 @@ describe("compliance engine", () => {
     const findings = evaluateAssignment(state, employee, shift);
     expect(findings.some((item) => item.ruleId === "availability.window")).toBe(false);
   });
+
+  it("blocks a seven-hour template and a declared weekly rest day", () => {
+    const state = createSeedState();
+    generateWeek(state, "2026-12-20");
+    const employee = state.employees[1];
+    const shift = state.shifts.find((item) => item.unitId === "shefela-2" && item.shiftType === "morning")!;
+    shift.endTime = "12:00";
+    expect(evaluateAssignment(state, employee, shift).some((item) => item.ruleId === "g1.shift.duration")).toBe(true);
+    shift.endTime = "13:00";
+    employee.weeklyRestDay = 0;
+    expect(evaluateAssignment(state, employee, shift).some((item) => item.ruleId === "rest.weekly")).toBe(true);
+  });
+
+  it("keeps Gad-5 Saturday on three eight-hour shifts that cross midnight", () => {
+    const state = createSeedState();
+    generateWeek(state, "2026-12-20");
+    const saturday = state.shifts.filter((shift) => shift.unitId === "gad-5" && shift.startDate === "2026-12-26");
+    expect(saturday.map((shift) => `${shift.startTime}-${shift.endTime}`).sort()).toEqual([
+      "03:30-11:30",
+      "11:30-19:30",
+      "19:30-03:30",
+    ]);
+  });
 });
