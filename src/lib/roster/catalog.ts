@@ -145,6 +145,7 @@ export function createInitialRosterState(): RosterState {
     assignments: [],
     workers: [],
     generatedWeekIds: [],
+    specialShifts: [],
   };
 }
 

@@ -8,14 +8,18 @@ import { deriveWeek } from "@/lib/roster/derived";
 import {
   assignWorker,
   cancelInstance,
+  cancelSpecialShift,
   createManualInstance,
+  createSpecialShift,
   moveAssignment,
   removeAssignment,
+  resetWeekToTemplates,
   updateInstanceTimes,
+  updateSpecialShift,
 } from "@/lib/roster/ops";
 import { loadRosterState, saveRosterState } from "@/lib/roster/storage";
 import { applyTemplatesToGeneratedWeek, generateWeek } from "@/lib/roster/week";
-import type { RosterState } from "@/lib/roster/types";
+import type { RosterState, SpecialDutyKind } from "@/lib/roster/types";
 
 function persist(next: RosterState): RosterState {
   saveRosterState(next);
@@ -170,6 +174,67 @@ export function useRoster() {
     return null;
   }, []);
 
+  const createSpecial = useCallback(
+    (input: {
+      kind: SpecialDutyKind;
+      startDate: string;
+      startTime: string;
+      endTime: string;
+    }) => {
+      let resultError: string | null = null;
+      commit((latest) => {
+        const result = createSpecialShift(latest, {
+          ...input,
+          nonce: `${Date.now()}`,
+        });
+        if (!result.ok) {
+          resultError = result.error;
+          return latest;
+        }
+        return result.state;
+      });
+      return resultError;
+    },
+    [commit],
+  );
+
+  const editSpecial = useCallback(
+    (shiftId: string, patch: { startTime: string; endTime: string }) => {
+      let resultError: string | null = null;
+      commit((latest) => {
+        const result = updateSpecialShift(latest, shiftId, patch);
+        if (!result.ok) {
+          resultError = result.error;
+          return latest;
+        }
+        return result.state;
+      });
+      return resultError;
+    },
+    [commit],
+  );
+
+  const cancelSpecial = useCallback(
+    (shiftId: string) => {
+      let resultError: string | null = null;
+      commit((latest) => {
+        const result = cancelSpecialShift(latest, shiftId);
+        if (!result.ok) {
+          resultError = result.error;
+          return latest;
+        }
+        return result.state;
+      });
+      return resultError;
+    },
+    [commit],
+  );
+
+  const resetWeek = useCallback(() => {
+    if (!weekId) return;
+    commit((latest) => resetWeekToTemplates(latest, weekId));
+  }, [commit, weekId]);
+
   const tryRemove = useCallback((assignmentId: string) => {
     const latest = loadRosterState();
     const result = removeAssignment(latest, assignmentId);
@@ -195,6 +260,10 @@ export function useRoster() {
     createShift,
     editShift,
     cancelShift,
+    createSpecial,
+    editSpecial,
+    cancelSpecial,
+    resetWeek,
     tryAssign,
     tryMove,
     tryRemove,

@@ -6,7 +6,11 @@ export const REQUIRED_HEADCOUNT = 1;
 export const GAD5_UNIT_ID = "gad-5";
 export const SATURDAY_WEEKDAY = 6;
 
+export const PATROL_BODY_ID = "gush-dan-shefela";
+export const PATROL_BODY_NAME = "סיור גוש דן והשפלה";
+
 export const WORKERS_PENDING_MESSAGE = "רשימת העובדים טרם נמסרה";
+export const SPECIAL_HEADCOUNT_MESSAGE = "תקן האזור טרם הוגדר";
 export const GAD5_SATURDAY_HOURS_MESSAGE = "שעות שבת טרם הוגדרו";
 export const PLANNED_HOURS_CONVENTION =
   "שעות מתוכננות נספרות לפי יום תחילת המשמרת, גם אם המשמרת מסתיימת למחרת.";
@@ -15,6 +19,17 @@ export const SHIFT_TYPE_LABELS: Record<ShiftType, string> = {
   morning: "בוקר",
   afternoon: "צהריים",
   night: "לילה",
+};
+
+export const SPECIAL_DUTY_KINDS = ["overlaps", "training", "ranges"] as const;
+
+export const SPECIAL_DUTY_LABELS: Record<
+  (typeof SPECIAL_DUTY_KINDS)[number],
+  string
+> = {
+  overlaps: "חפיפות",
+  training: "הדרכות",
+  ranges: "מטווחים",
 };
 
 export const WEEKDAY_TOKENS = [

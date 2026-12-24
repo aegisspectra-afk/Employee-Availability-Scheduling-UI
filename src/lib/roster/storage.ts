@@ -1,7 +1,7 @@
 import { STORAGE_KEY } from "../constants";
 import { createInitialRosterState } from "./catalog";
 import { ROSTER_STORAGE_KEY, ROSTER_STORAGE_VERSION } from "./constants";
-import type { RosterState } from "./types";
+import type { RosterState, SpecialShift } from "./types";
 
 function isRosterState(value: unknown): value is RosterState {
   if (!value || typeof value !== "object") return false;
@@ -17,6 +17,19 @@ function isRosterState(value: unknown): value is RosterState {
   );
 }
 
+/** Older saves from this key have no special-area shifts. Missing means empty. */
+export function normalizeRosterState(state: RosterState): RosterState {
+  const specialShifts = Array.isArray(state.specialShifts)
+    ? state.specialShifts
+    : [];
+  return {
+    ...state,
+    workers: state.workers,
+    assignments: state.assignments,
+    specialShifts: specialShifts as SpecialShift[],
+  };
+}
+
 /** Reads only g1-roster-v1. Never touches the availability store. */
 export function loadRosterState(): RosterState {
   if (typeof window === "undefined") {
@@ -28,11 +41,7 @@ export function loadRosterState(): RosterState {
     if (!raw) return createInitialRosterState();
     const parsed: unknown = JSON.parse(raw);
     if (!isRosterState(parsed)) return createInitialRosterState();
-    return {
-      ...parsed,
-      workers: parsed.workers,
-      assignments: parsed.assignments,
-    };
+    return normalizeRosterState(parsed);
   } catch {
     return createInitialRosterState();
   }

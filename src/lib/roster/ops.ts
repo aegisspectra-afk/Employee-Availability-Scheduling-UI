@@ -1,8 +1,21 @@
 import type { ShiftType } from "../types";
-import { REQUIRED_HEADCOUNT, WORKERS_PENDING_MESSAGE } from "./constants";
+import {
+  REQUIRED_HEADCOUNT,
+  SPECIAL_DUTY_KINDS,
+  WORKERS_PENDING_MESSAGE,
+} from "./constants";
 import { isClockTime } from "./time";
-import { defaultManualHeadcount, weekIdForStartDate } from "./week";
-import type { RosterState, ShiftInstance } from "./types";
+import {
+  defaultManualHeadcount,
+  generateWeek,
+  weekIdForStartDate,
+} from "./week";
+import type {
+  RosterState,
+  ShiftInstance,
+  SpecialDutyKind,
+  SpecialShift,
+} from "./types";
 
 export type OpResult =
   | { ok: true; state: RosterState }
@@ -181,6 +194,131 @@ export function moveAssignment(
 
 export function assignmentBlockedReason(state: RosterState): string | null {
   return workersReady(state) ? null : WORKERS_PENDING_MESSAGE;
+}
+
+function isSpecialDutyKind(value: string): value is SpecialDutyKind {
+  return (SPECIAL_DUTY_KINDS as readonly string[]).includes(value);
+}
+
+function isDateId(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/** Creates a special-area shift only from hours the user typed. */
+export function createSpecialShift(
+  state: RosterState,
+  input: {
+    kind: string;
+    startDate: string;
+    startTime: string;
+    endTime: string;
+    nonce: string;
+  },
+  now: string = new Date().toISOString(),
+): OpResult {
+  if (!isSpecialDutyKind(input.kind)) return fail("סוג המשמרת אינו תקין");
+  if (!isDateId(input.startDate)) return fail("יש להזין תאריך");
+  if (!input.startTime || !input.endTime) return fail("יש להזין שעת התחלה ושעת סיום");
+  if (!isClockTime(input.startTime) || !isClockTime(input.endTime)) {
+    return fail("שעת התחלה או סיום אינה תקינה");
+  }
+
+  const shift: SpecialShift = {
+    id: `special-${input.kind}-${input.startDate}-${input.nonce}`,
+    kind: input.kind,
+    startDate: input.startDate,
+    weekId: weekIdForStartDate(input.startDate),
+    startTime: input.startTime,
+    endTime: input.endTime,
+    cancelled: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      specialShifts: [...(state.specialShifts ?? []), shift],
+    },
+  };
+}
+
+export function updateSpecialShift(
+  state: RosterState,
+  shiftId: string,
+  patch: { startTime: string; endTime: string },
+  now: string = new Date().toISOString(),
+): OpResult {
+  if (!isClockTime(patch.startTime) || !isClockTime(patch.endTime)) {
+    return fail("שעת התחלה או סיום אינה תקינה");
+  }
+  const shift = (state.specialShifts ?? []).find((item) => item.id === shiftId);
+  if (!shift || shift.cancelled) return fail("המשמרת לא נמצאה");
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      specialShifts: state.specialShifts.map((item) =>
+        item.id === shiftId ? { ...item, ...patch, updatedAt: now } : item,
+      ),
+    },
+  };
+}
+
+export function cancelSpecialShift(
+  state: RosterState,
+  shiftId: string,
+  now: string = new Date().toISOString(),
+): OpResult {
+  const shift = (state.specialShifts ?? []).find((item) => item.id === shiftId);
+  if (!shift) return fail("המשמרת לא נמצאה");
+  if (shift.cancelled) return { ok: true, state };
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      specialShifts: state.specialShifts.map((item) =>
+        item.id === shiftId ? { ...item, cancelled: true, updatedAt: now } : item,
+      ),
+      assignments: state.assignments.filter(
+        (assignment) => assignment.shiftInstanceId !== shiftId,
+      ),
+    },
+  };
+}
+
+/**
+ * Rebuilds one week from the active templates and clears that week's local
+ * assignments and user-defined special shifts. Other weeks and the
+ * availability form are left unchanged.
+ */
+export function resetWeekToTemplates(
+  state: RosterState,
+  weekId: string,
+  now: string = new Date().toISOString(),
+): RosterState {
+  const removedIds = new Set<string>();
+  for (const instance of state.instances) {
+    if (instance.weekId === weekId) removedIds.add(instance.id);
+  }
+  for (const shift of state.specialShifts ?? []) {
+    if (shift.weekId === weekId) removedIds.add(shift.id);
+  }
+
+  const cleared: RosterState = {
+    ...state,
+    instances: state.instances.filter((instance) => instance.weekId !== weekId),
+    specialShifts: (state.specialShifts ?? []).filter((shift) => shift.weekId !== weekId),
+    assignments: state.assignments.filter(
+      (assignment) => !removedIds.has(assignment.shiftInstanceId),
+    ),
+    generatedWeekIds: state.generatedWeekIds.filter((id) => id !== weekId),
+  };
+
+  return generateWeek(cleared, weekId, now);
 }
 
 export { REQUIRED_HEADCOUNT };

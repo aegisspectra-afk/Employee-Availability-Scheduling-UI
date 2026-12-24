@@ -1,26 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Search } from "lucide-react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { format } from "date-fns";
 import { useRoster } from "@/hooks/useRoster";
 import { AppNav } from "@/components/layout/AppNav";
 import { WeekSelector } from "@/components/availability/WeekSelector";
 import { Toast } from "@/components/availability/Toast";
 import { RangeToggle, RANGE_SIZE, type BoardRange } from "@/components/schedule/RangeToggle";
-import { getWeekId } from "@/lib/week-utils";
-import { plannedHoursForWeek } from "@/lib/roster/derived";
-import { WORKERS_PENDING_MESSAGE } from "@/lib/roster/constants";
-import { sortedActiveUnits } from "@/lib/roster/catalog";
-import type { ShiftInstance } from "@/lib/roster/types";
+import { formatWeekRange, getWeekDates, getWeekId } from "@/lib/week-utils";
+import {
+  PATROL_BODY_ID,
+  PATROL_BODY_NAME,
+} from "@/lib/roster/constants";
+import type { ShiftInstance, SpecialDutyKind, SpecialShift } from "@/lib/roster/types";
 import { BlockedAssignmentDialog } from "./BlockedAssignmentDialog";
-import { PlannedHoursPanel } from "./PlannedHoursPanel";
+import { ResetScheduleDialog } from "./ResetScheduleDialog";
 import { RosterBoard } from "./RosterBoard";
+import { ScheduleActionBar } from "./ScheduleActionBar";
 import { ShiftDialog, type ShiftDialogValue } from "./ShiftDialog";
+import { SpecialDutyBoard } from "./SpecialDutyBoard";
+import { SpecialShiftDialog, type SpecialShiftDialogValue } from "./SpecialShiftDialog";
+import { UnitWorkerRail } from "./UnitWorkerRail";
 
 type CreateTarget = { unitId: string; startDate: string };
 type AssignTarget = {
   action: "add" | "move" | "remove";
-  instance: ShiftInstance;
 };
 
 function subscribeViewport(onStoreChange: () => void) {
@@ -39,7 +43,7 @@ function serverViewportWidth() {
 function RosterSkeleton() {
   return (
     <div className="min-h-screen bg-[image:var(--page-gradient)]">
-      <div className="mx-auto max-w-7xl animate-pulse space-y-4 px-4 py-6">
+      <div className="mx-auto max-w-[100rem] animate-pulse space-y-4 px-4 py-6">
         <div className="h-12 rounded-xl bg-slate-200/70" />
         <div className="h-96 rounded-2xl bg-slate-200/70" />
       </div>
@@ -65,6 +69,10 @@ export function RosterPage() {
     createShift,
     editShift,
     cancelShift,
+    createSpecial,
+    editSpecial,
+    cancelSpecial,
+    resetWeek,
   } = useRoster();
 
   const width = useSyncExternalStore(
@@ -72,31 +80,36 @@ export function RosterPage() {
     viewportWidth,
     serverViewportWidth,
   );
-  const defaultRange: BoardRange =
-    width < 640 ? "day" : width < 1024 ? "3days" : "week";
+  const phone = width < 640;
+  const drawerRail = width < 1024;
+  const defaultRange: BoardRange = phone ? "day" : "week";
   const [rangeOverride, setRangeOverride] = useState<BoardRange | null>(null);
-  const range = rangeOverride ?? defaultRange;
+  const range = phone ? "day" : (rangeOverride ?? defaultRange);
   const [startDay, setStartDay] = useState(0);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const [createTarget, setCreateTarget] = useState<CreateTarget | null>(null);
   const [editTarget, setEditTarget] = useState<ShiftInstance | null>(null);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [workersOpen, setWorkersOpen] = useState(false);
+  const [specialCreate, setSpecialCreate] = useState<SpecialDutyKind | null>(null);
+  const [specialEdit, setSpecialEdit] = useState<SpecialShift | null>(null);
 
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 3200);
-    return () => window.clearTimeout(id);
-  }, [toast]);
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 3200);
+  }, []);
 
   const changeRange = useCallback(
     (next: BoardRange) => {
+      if (phone) return;
       const size = RANGE_SIZE[next];
       const todayIndex = weekId === getWeekId() ? new Date().getDay() : 0;
       setRangeOverride(next);
       setStartDay(Math.min(todayIndex, 7 - size));
     },
-    [weekId],
+    [phone, weekId],
   );
 
   const moveWindow = useCallback(
@@ -126,150 +139,212 @@ export function RosterPage() {
     [state],
   );
 
-  const plannedHours = useMemo(
-    () => (state && weekId ? plannedHoursForWeek(state, weekId) : []),
-    [state, weekId],
+  const size = RANGE_SIZE[range];
+  const firstDay = Math.min(startDay, 7 - size);
+  const visibleDays = useMemo(
+    () => Array.from({ length: size }, (_, i) => firstDay + i),
+    [firstDay, size],
   );
+  const visibleDates = useMemo(() => {
+    if (!weekId) return [];
+    const dates = getWeekDates(weekId);
+    return visibleDays.map((dayIndex) => format(dates[dayIndex], "yyyy-MM-dd"));
+  }, [visibleDays, weekId]);
+
+  const visibleShortageCount = useMemo(() => {
+    if (!derived) return 0;
+    const dates = new Set(visibleDates);
+    return derived.shortages.filter((item) => dates.has(item.startDate)).length;
+  }, [derived, visibleDates]);
 
   if (!isHydrated || !state || !weekId || !derived) return <RosterSkeleton />;
 
-  const size = RANGE_SIZE[range];
-  const firstDay = Math.min(startDay, 7 - size);
-  const visibleDays = Array.from({ length: size }, (_, i) => firstDay + i);
   const isCurrentWeek = weekId === getWeekId();
-  const workersPending = state.workers.length === 0;
+  const defaultSpecialDate = visibleDates[0] ?? weekId;
+
+  const showShortages = () => {
+    const first = derived.shortages.find((item) => visibleDates.includes(item.startDate));
+    if (!first) {
+      showToast("אין משמרות חסרות בלוח המוצג");
+      return;
+    }
+    document.getElementById(`shift-${first.instanceId}`)?.scrollIntoView({
+      block: "center",
+      inline: "center",
+    });
+  };
 
   return (
-    <div className="min-h-screen bg-[image:var(--page-gradient)] text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl space-y-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
+    <div className="flex h-dvh flex-col bg-[image:var(--page-gradient)] text-slate-900">
+      <header className="shrink-0 border-b border-slate-200/80 bg-white/95">
+        <div className="space-y-2 px-3 py-2.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-bold tracking-tight text-white"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-bold text-white"
                 aria-label="לוגו G1"
               >
                 G1
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h1 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
-                  סידור עבודה
-                </h1>
-                <span className="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
-                  טיוטה מקומית
-                </span>
-              </div>
+              <h1 className="text-base font-bold text-slate-900 sm:text-lg">סידור עבודה</h1>
+              <span className="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                טיוטה מקומית
+              </span>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                <span className="sr-only">יחידה</span>
+                <select
+                  aria-label="בורר יחידה"
+                  value={PATROL_BODY_ID}
+                  onChange={() => undefined}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800"
+                >
+                  <option value={PATROL_BODY_ID}>{PATROL_BODY_NAME}</option>
+                </select>
+              </label>
             </div>
             <AppNav />
           </div>
 
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <WeekSelector
-                weekId={weekId}
-                onPrev={() => goToWeek(-1)}
-                onNext={() => goToWeek(1)}
-              />
-              {!isCurrentWeek && (
-                <button
-                  type="button"
-                  onClick={goToCurrentWeek}
-                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  לשבוע הנוכחי
-                </button>
-              )}
+          <div className="flex flex-wrap items-center gap-2">
+            <WeekSelector
+              weekId={weekId}
+              onPrev={() => goToWeek(-1)}
+              onNext={() => goToWeek(1)}
+            />
+            {!isCurrentWeek && (
+              <button
+                type="button"
+                onClick={goToCurrentWeek}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+              >
+                לשבוע הנוכחי
+              </button>
+            )}
+            {!phone && (
               <RangeToggle
                 range={range}
                 onRangeChange={changeRange}
                 onPrevWindow={() => moveWindow(-1)}
                 onNextWindow={() => moveWindow(1)}
               />
-            </div>
-
-            <label className="relative block min-w-[12rem] flex-1 lg:max-w-xs">
-              <span className="sr-only">חיפוש עובד לפי שם</span>
-              <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="חיפוש עובד לפי שם"
-                disabled={workersPending}
-                className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-8 pl-3 text-xs text-slate-800 disabled:bg-slate-50 disabled:text-slate-400"
-              />
-            </label>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-        <div className="space-y-4">
-          <section
-            aria-label="מצב סידור"
-            className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
-          >
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <p>
-                <span className="font-bold text-orange-700">{derived.shortages.length}</span>
-                {" "}
-                משמרות בחוסר
-              </p>
-              <p>
-                <span className="font-bold text-rose-700">{derived.doubleBookings.length}</span>
-                {" "}
-                חפיפות או שיבוץ כפול
-              </p>
-              {derived.undefinedHours.length > 0 && (
-                <p className="font-medium text-amber-800">
-                  ג״ד 5: שעות שבת טרם הוגדרו
-                </p>
-              )}
-            </div>
-            {workersPending && (
-              <p className="mt-2 text-xs text-slate-500">{WORKERS_PENDING_MESSAGE}</p>
             )}
-            {derived.missingTemplateShifts.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <p className="text-xs text-slate-600">
-                  חסרות {derived.missingTemplateShifts.length} משמרות מתבנית פעילה.
-                  החלה על שבוע שכבר נבנה דורשת פעולה מפורשת.
-                </p>
+            {phone && (
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    applyTemplates();
-                    setToast("התבניות הוחלו על השבוע");
-                  }}
-                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+                  onClick={() => moveWindow(-1)}
+                  aria-label="יום קודם"
+                  className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700"
                 >
-                  החלת תבניות על השבוע
+                  יום קודם
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveWindow(1)}
+                  aria-label="יום הבא"
+                  className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700"
+                >
+                  יום הבא
                 </button>
               </div>
             )}
-          </section>
+            {drawerRail && (
+              <button
+                type="button"
+                onClick={() => setWorkersOpen(true)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+              >
+                עובדי היחידה
+              </button>
+            )}
+          </div>
 
-          <RosterBoard
-            weekId={weekId}
-            state={state}
-            derived={derived}
-            visibleDays={visibleDays}
-            onCreate={(unitId, startDate) => setCreateTarget({ unitId, startDate })}
-            onEdit={setEditTarget}
-            onAssignAction={(action, instance) => setAssignTarget({ action, instance })}
+          <ScheduleActionBar
+            shortageCount={visibleShortageCount}
+            onShowShortages={showShortages}
+            onReset={() => setResetOpen(true)}
           />
 
-          <PlannedHoursPanel
-            workers={state.workers}
-            query={query}
-            plannedHours={plannedHours}
-          />
-
-          <footer className="pb-8 text-center text-xs text-slate-400">
-            {sortedActiveUnits(state.units).length} יחידות · שמירה מקומית בדפדפן · אין שיבוץ אוטומטי
-          </footer>
+          {derived.undefinedHours.length > 0 && (
+            <p className="text-xs font-medium text-amber-800">ג״ד 5: שעות שבת טרם הוגדרו</p>
+          )}
+          {derived.missingTemplateShifts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs text-slate-600">
+                חסרות {derived.missingTemplateShifts.length} משמרות מתבנית פעילה.
+                החלה על שבוע שכבר נבנה דורשת פעולה מפורשת.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  applyTemplates();
+                  showToast("התבניות הוחלו על השבוע");
+                }}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+              >
+                החלת תבניות על השבוע
+              </button>
+            </div>
+          )}
         </div>
-      </main>
+      </header>
+
+      <div className="flex min-h-0 flex-1 gap-3 p-3">
+        {!drawerRail && (
+          <div className="h-full w-64 shrink-0">
+            <UnitWorkerRail
+              bodyName={PATROL_BODY_NAME}
+              workers={state.workers}
+              query={query}
+              onQueryChange={setQuery}
+            />
+          </div>
+        )}
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+          <div className="flex min-h-0 flex-[3] flex-col">
+            <RosterBoard
+              weekId={weekId}
+              state={state}
+              derived={derived}
+              visibleDays={visibleDays}
+              layout={phone ? "stack" : "grid"}
+              onCreate={(unitId, startDate) => setCreateTarget({ unitId, startDate })}
+              onEdit={setEditTarget}
+              onAddWorker={() => setAssignTarget({ action: "add" })}
+              onBlockedAction={(action) => setAssignTarget({ action })}
+            />
+          </div>
+          <div className="flex min-h-[12rem] flex-[1.15] flex-col sm:min-h-0">
+            <SpecialDutyBoard
+              shifts={state.specialShifts ?? []}
+              visibleDates={visibleDates}
+              onDefine={setSpecialCreate}
+              onEdit={setSpecialEdit}
+              onAddWorker={() => setAssignTarget({ action: "add" })}
+            />
+          </div>
+        </div>
+      </div>
+
+      {drawerRail && workersOpen && (
+        <div className="fixed inset-0 z-40 flex justify-start bg-slate-900/30">
+          <button
+            type="button"
+            aria-label="סגור רשימת עובדים"
+            className="absolute inset-0"
+            onClick={() => setWorkersOpen(false)}
+          />
+          <div className="relative z-10 h-full w-[min(100%,20rem)] p-3">
+            <UnitWorkerRail
+              bodyName={PATROL_BODY_NAME}
+              workers={state.workers}
+              query={query}
+              onQueryChange={setQuery}
+            />
+          </div>
+        </div>
+      )}
 
       {createTarget && (
         <ShiftDialog
@@ -282,11 +357,11 @@ export function RosterPage() {
           onSave={(value: ShiftDialogValue) => {
             const error = createShift({ ...createTarget, ...value });
             if (error) {
-              setToast(error);
+              showToast(error);
               return;
             }
             setCreateTarget(null);
-            setToast("המשמרת נוספה לתאריך זה");
+            showToast("המשמרת נוספה לתאריך זה");
           }}
         />
       )}
@@ -301,21 +376,62 @@ export function RosterPage() {
           onSave={(value: ShiftDialogValue) => {
             const error = editShift(editTarget.id, value);
             if (error) {
-              setToast(error);
+              showToast(error);
               return;
             }
             setEditTarget(null);
-            setToast("שעות המשמרת עודכנו לתאריך זה בלבד");
+            showToast("שעות המשמרת עודכנו לתאריך זה בלבד");
           }}
           onCancelShift={() => {
             const error = cancelShift(editTarget.id);
             if (error) {
-              setToast(error);
+              showToast(error);
               return;
             }
             setEditTarget(null);
-            setToast("המשמרת בוטלה בתאריך זה");
+            showToast("המשמרת בוטלה בתאריך זה");
           }}
+        />
+      )}
+
+      {(specialCreate || specialEdit) && (
+        <SpecialShiftDialog
+          mode={specialEdit ? "edit" : "create"}
+          defaultDate={defaultSpecialDate}
+          defaultKind={specialCreate ?? specialEdit?.kind}
+          shift={specialEdit}
+          onClose={() => {
+            setSpecialCreate(null);
+            setSpecialEdit(null);
+          }}
+          onSave={(value: SpecialShiftDialogValue) => {
+            const error = specialEdit
+              ? editSpecial(specialEdit.id, {
+                  startTime: value.startTime,
+                  endTime: value.endTime,
+                })
+              : createSpecial(value);
+            if (error) {
+              showToast(error);
+              return;
+            }
+            setSpecialCreate(null);
+            setSpecialEdit(null);
+            showToast(specialEdit ? "שעות המשמרת עודכנו" : "המשמרת הוגדרה");
+          }}
+          onCancelShift={
+            specialEdit
+              ? () => {
+                  const error = cancelSpecial(specialEdit.id);
+                  if (error) {
+                    showToast(error);
+                    return;
+                  }
+                  setSpecialEdit(null);
+                  showToast("המשמרת בוטלה");
+                }
+              : undefined
+          }
         />
       )}
 
@@ -323,6 +439,18 @@ export function RosterPage() {
         <BlockedAssignmentDialog
           actionLabel={ACTION_LABELS[assignTarget.action]}
           onClose={() => setAssignTarget(null)}
+        />
+      )}
+
+      {resetOpen && (
+        <ResetScheduleDialog
+          weekLabel={formatWeekRange(weekId)}
+          onClose={() => setResetOpen(false)}
+          onConfirm={() => {
+            resetWeek();
+            setResetOpen(false);
+            showToast("הסידור אופס לשבוע הנבחר");
+          }}
         />
       )}
 

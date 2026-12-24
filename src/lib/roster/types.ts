@@ -55,6 +55,21 @@ export type Worker = {
   active: boolean;
 };
 
+export type SpecialDutyKind = "overlaps" | "training" | "ranges";
+
+/** User-defined only. No seed hours and no default headcount. */
+export type SpecialShift = {
+  id: string;
+  kind: SpecialDutyKind;
+  startDate: string;
+  weekId: string;
+  startTime: string;
+  endTime: string;
+  cancelled: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type RosterState = {
   version: number;
   units: PatrolUnit[];
@@ -63,6 +78,7 @@ export type RosterState = {
   assignments: ShiftAssignment[];
   workers: Worker[];
   generatedWeekIds: string[];
+  specialShifts: SpecialShift[];
 };
 
 export type ClockInterval = {
