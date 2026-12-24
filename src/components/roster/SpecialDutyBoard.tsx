@@ -4,7 +4,6 @@ import {
   SPECIAL_DUTY_KINDS,
   SPECIAL_DUTY_LABELS,
   SPECIAL_HEADCOUNT_MESSAGE,
-  ASSIGNMENT_UNUSED_MESSAGE,
 } from "@/lib/roster/constants";
 import type { SpecialDutyKind, SpecialShift } from "@/lib/roster/types";
 import { ClockRange } from "./ClockRange";
@@ -85,10 +84,9 @@ export function SpecialDutyBoard({
                       <p className="text-xs font-semibold text-slate-800">
                         <ClockRange startTime={shift.startTime} endTime={shift.endTime} />
                       </p>
-                      <p className="mt-1 text-[11px] text-slate-500">
+                      <p className="mt-1 text-[11px] text-amber-800">
                         {SPECIAL_HEADCOUNT_MESSAGE}
                       </p>
-                      <p className="text-[11px] text-amber-800">{ASSIGNMENT_UNUSED_MESSAGE}</p>
                       <div className="mt-2 flex gap-1">
                         <button
                           type="button"

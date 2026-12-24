@@ -2,7 +2,7 @@
 
 import { useEffect, useId } from "react";
 import { Ban, X } from "lucide-react";
-import { ASSIGNMENT_UNUSED_MESSAGE } from "@/lib/roster/constants";
+import { SPECIAL_HEADCOUNT_MESSAGE } from "@/lib/roster/constants";
 
 type BlockedAssignmentDialogProps = {
   actionLabel: string;
@@ -62,7 +62,7 @@ export function BlockedAssignmentDialog({
         </div>
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <Ban className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <p>{ASSIGNMENT_UNUSED_MESSAGE}</p>
+          <p>{SPECIAL_HEADCOUNT_MESSAGE}</p>
         </div>
         <button
           type="button"

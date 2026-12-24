@@ -20,6 +20,7 @@ import {
   PATROL_BODY_NAME,
 } from "@/lib/roster/constants";
 import type { ShiftInstance, SpecialDutyKind, SpecialShift } from "@/lib/roster/types";
+import { AssignmentDialog } from "./AssignmentDialog";
 import { BlockedAssignmentDialog } from "./BlockedAssignmentDialog";
 import { WorkerAvailabilityDialog } from "./WorkerAvailabilityDialog";
 import { ResetScheduleDialog } from "./ResetScheduleDialog";
@@ -31,9 +32,10 @@ import { SpecialShiftDialog, type SpecialShiftDialogValue } from "./SpecialShift
 import { UnitWorkerRail } from "./UnitWorkerRail";
 
 type CreateTarget = { unitId: string; startDate: string };
-type AssignTarget = {
-  action: "add" | "move" | "remove";
-};
+type AssignTarget =
+  | { action: "add"; instanceId: string }
+  | { action: "move"; assignmentId: string }
+  | { action: "special" };
 
 function subscribeViewport(onStoreChange: () => void) {
   window.addEventListener("resize", onStoreChange);
@@ -59,12 +61,6 @@ function RosterSkeleton() {
   );
 }
 
-const ACTION_LABELS = {
-  add: "הוספת עובד",
-  move: "העברת עובד",
-  remove: "הסרת עובד",
-} as const;
-
 export function RosterPage() {
   const {
     isHydrated,
@@ -82,6 +78,9 @@ export function RosterPage() {
     cancelSpecial,
     resetWeek,
     submitAvailability,
+    tryAssign,
+    tryMove,
+    tryRemove,
   } = useRoster();
 
   const width = useSyncExternalStore(
@@ -97,6 +96,7 @@ export function RosterPage() {
   const [startDay, setStartDay] = useState(0);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<"success" | "error">("success");
   const [createTarget, setCreateTarget] = useState<CreateTarget | null>(null);
   const [editTarget, setEditTarget] = useState<ShiftInstance | null>(null);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
@@ -108,7 +108,8 @@ export function RosterPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
 
-  const showToast = useCallback((message: string) => {
+  const showToast = useCallback((message: string, tone: "success" | "error" = "success") => {
+    setToastTone(tone);
     setToast(message);
     window.setTimeout(() => setToast(null), 3200);
   }, []);
@@ -200,6 +201,17 @@ export function RosterPage() {
   const defaultSpecialDate = visibleDates[0] ?? weekId;
   const openWorker = openWorkerId
     ? state.workers.find((worker) => worker.id === openWorkerId)
+    : undefined;
+  const addInstance =
+    assignTarget?.action === "add"
+      ? state.instances.find((item) => item.id === assignTarget.instanceId)
+      : undefined;
+  const moveAssignmentRecord =
+    assignTarget?.action === "move"
+      ? state.assignments.find((item) => item.id === assignTarget.assignmentId)
+      : undefined;
+  const moveInstance = moveAssignmentRecord
+    ? state.instances.find((item) => item.id === moveAssignmentRecord.shiftInstanceId)
     : undefined;
 
   const showShortages = () => {
@@ -357,15 +369,25 @@ export function RosterPage() {
             layout={phone ? "stack" : "grid"}
             onCreate={(unitId, startDate) => setCreateTarget({ unitId, startDate })}
             onEdit={setEditTarget}
-            onAddWorker={() => setAssignTarget({ action: "add" })}
-            onBlockedAction={(action) => setAssignTarget({ action })}
+            onAddWorker={(instance) =>
+              setAssignTarget({ action: "add", instanceId: instance.id })
+            }
+            onMove={(assignmentId) => setAssignTarget({ action: "move", assignmentId })}
+            onRemove={(assignmentId) => {
+              const error = tryRemove(assignmentId);
+              if (error) {
+                showToast(error, "error");
+                return;
+              }
+              showToast("העובד הוסר מהמשמרת");
+            }}
           />
           <SpecialDutyBoard
             shifts={state.specialShifts ?? []}
             visibleDates={visibleDates}
             onDefine={setSpecialCreate}
             onEdit={setSpecialEdit}
-            onAddWorker={() => setAssignTarget({ action: "add" })}
+            onAddWorker={() => setAssignTarget({ action: "special" })}
           />
         </div>
       </div>
@@ -483,10 +505,43 @@ export function RosterPage() {
         />
       )}
 
-      {assignTarget && (
+      {assignTarget?.action === "special" && (
         <BlockedAssignmentDialog
-          actionLabel={ACTION_LABELS[assignTarget.action]}
+          actionLabel="הוספת עובד"
           onClose={() => setAssignTarget(null)}
+        />
+      )}
+
+      {addInstance && (
+        <AssignmentDialog
+          mode="add"
+          state={state}
+          instance={addInstance}
+          onClose={() => setAssignTarget(null)}
+          onAssign={(workerId) => {
+            const error = tryAssign(addInstance.id, workerId);
+            if (error) return error;
+            showToast("העובד שובץ במשמרת");
+            return null;
+          }}
+          onMove={() => "המשמרת לא נמצאה"}
+        />
+      )}
+
+      {moveAssignmentRecord && moveInstance && (
+        <AssignmentDialog
+          mode="move"
+          state={state}
+          instance={moveInstance}
+          assignment={moveAssignmentRecord}
+          onClose={() => setAssignTarget(null)}
+          onAssign={() => "המשמרת לא נמצאה"}
+          onMove={(targetInstanceId) => {
+            const error = tryMove(moveAssignmentRecord.id, targetInstanceId);
+            if (error) return error;
+            showToast("העובד הועבר למשמרת");
+            return null;
+          }}
         />
       )}
 
@@ -517,7 +572,7 @@ export function RosterPage() {
         />
       )}
 
-      <Toast message={toast} onDismiss={() => setToast(null)} />
+      <Toast message={toast} tone={toastTone} onDismiss={() => setToast(null)} />
     </div>
   );
 }

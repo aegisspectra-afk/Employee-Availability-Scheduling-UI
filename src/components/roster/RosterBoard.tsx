@@ -27,8 +27,9 @@ type RosterBoardProps = {
   layout: "grid" | "stack";
   onCreate: (unitId: string, startDate: string) => void;
   onEdit: (instance: ShiftInstance) => void;
-  onAddWorker: () => void;
-  onBlockedAction: (action: "move" | "remove") => void;
+  onAddWorker: (instance: ShiftInstance) => void;
+  onMove: (assignmentId: string) => void;
+  onRemove: (assignmentId: string) => void;
 };
 
 export function RosterBoard({
@@ -40,7 +41,8 @@ export function RosterBoard({
   onCreate,
   onEdit,
   onAddWorker,
-  onBlockedAction,
+  onMove,
+  onRemove,
 }: RosterBoardProps) {
   const dates = getWeekDates(weekId);
   const units = sortedActiveUnits(state.units);
@@ -119,7 +121,8 @@ export function RosterBoard({
             onCreate={onCreate}
             onEdit={onEdit}
             onAddWorker={onAddWorker}
-            onBlockedAction={onBlockedAction}
+            onMove={onMove}
+            onRemove={onRemove}
           />
         ))}
       </div>
@@ -140,7 +143,8 @@ function UnitBlock({
   onCreate,
   onEdit,
   onAddWorker,
-  onBlockedAction,
+  onMove,
+  onRemove,
 }: {
   unitId: string;
   unitName: string;
@@ -153,8 +157,9 @@ function UnitBlock({
   conflictIds: Set<string>;
   onCreate: (unitId: string, startDate: string) => void;
   onEdit: (instance: ShiftInstance) => void;
-  onAddWorker: () => void;
-  onBlockedAction: (action: "move" | "remove") => void;
+  onAddWorker: (instance: ShiftInstance) => void;
+  onMove: (assignmentId: string) => void;
+  onRemove: (assignmentId: string) => void;
 }) {
   const cells = visibleDays.map((dayIndex) => {
     const date = dates[dayIndex];
@@ -207,7 +212,8 @@ function UnitBlock({
               conflict={conflictIds.has(instance.id)}
               onEdit={onEdit}
               onAddWorker={onAddWorker}
-              onBlockedAction={onBlockedAction}
+              onMove={onMove}
+              onRemove={onRemove}
             />
           ))}
           <button

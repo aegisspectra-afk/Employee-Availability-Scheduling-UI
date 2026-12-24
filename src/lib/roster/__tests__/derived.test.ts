@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createInitialRosterState } from "../catalog";
 import { doubleBookings, plannedHoursForWorker } from "../derived";
 import { generateWeek, templateInstanceId } from "../week";
-import { ASSIGNMENT_UNUSED_MESSAGE } from "../constants";
 import { assignWorker } from "../ops";
 
 const WEEK = "2026-12-20";
@@ -61,8 +60,8 @@ describe("double booking across midnight", () => {
   });
 });
 
-describe("assignment stays unused", () => {
-  it("refuses assignment and leaves every slot empty", () => {
+describe("manual assignment", () => {
+  it("assigns a worker without requiring a submission", () => {
     const generated = generateWeek(createInitialRosterState(), WEEK, NOW);
     const worker = generated.workers[0];
     const result = assignWorker(
@@ -71,14 +70,10 @@ describe("assignment stays unused", () => {
       worker.id,
       NOW,
     );
-    expect(result.ok).toBe(false);
-    if (result.ok) return;
-    expect(result.error).toBe(ASSIGNMENT_UNUSED_MESSAGE);
-    expect(generated.assignments).toEqual([]);
-    expect(plannedHoursForWorker(generated, worker.id, WEEK)).toEqual({
-      workerId: worker.id,
-      hours: 0,
-      shiftCount: 0,
-    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.state.assignments).toHaveLength(1);
+    expect(result.state.assignments[0]?.workerId).toBe(worker.id);
+    expect(plannedHoursForWorker(result.state, worker.id, WEEK).shiftCount).toBe(1);
   });
 });

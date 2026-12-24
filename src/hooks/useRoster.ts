@@ -163,7 +163,7 @@ export function useRoster() {
       const latest = loadRosterState();
       const result = assignWorker(latest, instanceId, workerId);
       if (!result.ok) return result.error;
-      persist(result.state);
+      if (!saveRosterState(result.state)) return "השמירה המקומית נכשלה";
       setState(result.state);
       return null;
     },
@@ -174,7 +174,7 @@ export function useRoster() {
     const latest = loadRosterState();
     const result = moveAssignment(latest, assignmentId, targetInstanceId);
     if (!result.ok) return result.error;
-    persist(result.state);
+    if (!saveRosterState(result.state)) return "השמירה המקומית נכשלה";
     setState(result.state);
     return null;
   }, []);
@@ -265,7 +265,7 @@ export function useRoster() {
     const latest = loadRosterState();
     const result = removeAssignment(latest, assignmentId);
     if (!result.ok) return result.error;
-    persist(result.state);
+    if (!saveRosterState(result.state)) return "השמירה המקומית נכשלה";
     setState(result.state);
     return null;
   }, []);

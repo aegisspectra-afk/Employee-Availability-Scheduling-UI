@@ -3,6 +3,7 @@ import { createInitialRosterState } from "./catalog";
 import { ROSTER_STORAGE_KEY, ROSTER_STORAGE_VERSION } from "./constants";
 import type {
   RosterState,
+  ShiftAssignment,
   SpecialShift,
   WorkerAvailabilitySubmission,
 } from "./types";
@@ -22,8 +23,24 @@ function isRosterState(value: unknown): value is RosterState {
   );
 }
 
+function keptAssignments(
+  assignments: ShiftAssignment[],
+  state: RosterState,
+  knownWorkers: Set<string>,
+): ShiftAssignment[] {
+  const instanceIds = new Set(state.instances.map((instance) => instance.id));
+  return assignments.filter(
+    (assignment) =>
+      assignment &&
+      typeof assignment.id === "string" &&
+      knownWorkers.has(assignment.workerId) &&
+      instanceIds.has(assignment.shiftInstanceId),
+  );
+}
+
 /**
- * Keep saved shifts, attach the delivered worker list, and leave slots empty.
+ * Keep saved shifts and manager assignments, and attach the delivered worker list.
+ * A fresh save still starts with no assignments.
  * Version stays 1 so an existing g1-roster-v1 save is not discarded.
  */
 export function normalizeRosterState(state: RosterState): RosterState {
@@ -34,10 +51,13 @@ export function normalizeRosterState(state: RosterState): RosterState {
   const submissions = Array.isArray(state.availabilitySubmissions)
     ? state.availabilitySubmissions.filter((item) => known.has(item.workerId))
     : [];
+  const assignments = Array.isArray(state.assignments)
+    ? keptAssignments(state.assignments, state, known)
+    : [];
   return {
     ...state,
     workers: seedWorkers(),
-    assignments: [],
+    assignments,
     specialShifts: specialShifts as SpecialShift[],
     availabilitySubmissions: submissions as WorkerAvailabilitySubmission[],
   };
@@ -60,12 +80,13 @@ export function loadRosterState(): RosterState {
   }
 }
 
-export function saveRosterState(state: RosterState): void {
-  if (typeof window === "undefined") return;
+export function saveRosterState(state: RosterState): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // Quota or private mode — keep the in-memory board usable.
+    return false;
   }
 }
 

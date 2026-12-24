@@ -105,6 +105,22 @@ describe("delivered worker list", () => {
       worker.id,
       NOW,
     );
-    expect(assigned.ok).toBe(false);
+    expect(assigned.ok).toBe(true);
+    if (!assigned.ok) return;
+    expect(assigned.state.assignments).toHaveLength(1);
+  });
+
+  it("keeps a manager assignment when an older save is normalized", () => {
+    const generated = generateWeek(createInitialRosterState(), WEEK, NOW);
+    const assigned = assignWorker(
+      generated,
+      generated.instances[0].id,
+      generated.workers[0].id,
+      NOW,
+    );
+    expect(assigned.ok).toBe(true);
+    if (!assigned.ok) return;
+    const normalized = normalizeRosterState(assigned.state);
+    expect(normalized.assignments).toEqual(assigned.state.assignments);
   });
 });

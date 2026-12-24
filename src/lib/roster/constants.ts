@@ -10,8 +10,6 @@ export const PATROL_BODY_ID = "gush-dan-shefela";
 export const PATROL_BODY_NAME = "סיור גוש דן והשפלה";
 
 export const WORKERS_PENDING_MESSAGE = "רשימת העובדים טרם נמסרה";
-export const ASSIGNMENT_UNUSED_MESSAGE =
-  "השיבוץ טרם הופעל. עובד ישובץ רק לפי זמינות שהגיש.";
 export const AVAILABILITY_NOT_SUBMITTED_MESSAGE = "טרם הוגשה";
 export const SPECIAL_HEADCOUNT_MESSAGE = "תקן האזור טרם הוגדר";
 export const GAD5_SATURDAY_HOURS_MESSAGE = "שעות שבת טרם הוגדרו";

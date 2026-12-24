@@ -20,8 +20,9 @@ type ShiftSlotCardProps = {
   shortage: boolean;
   conflict: boolean;
   onEdit: (instance: ShiftInstance) => void;
-  onAddWorker: () => void;
-  onBlockedAction: (action: "move" | "remove") => void;
+  onAddWorker: (instance: ShiftInstance) => void;
+  onMove: (assignmentId: string) => void;
+  onRemove: (assignmentId: string) => void;
 };
 
 function workerName(workers: Worker[], workerId: string): string {
@@ -35,7 +36,8 @@ export function ShiftSlotCard({
   conflict,
   onEdit,
   onAddWorker,
-  onBlockedAction,
+  onMove,
+  onRemove,
 }: ShiftSlotCardProps) {
   const theme = SHIFT_THEME[instance.shiftType];
   const Icon = SHIFT_ICONS[instance.shiftType];
@@ -109,14 +111,14 @@ export function ShiftSlotCard({
             </button>
             <button
               type="button"
-              onClick={() => onBlockedAction("move")}
+              onClick={() => onMove(assignment.id)}
               className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-700"
             >
               העברה
             </button>
             <button
               type="button"
-              onClick={() => onBlockedAction("remove")}
+              onClick={() => onRemove(assignment.id)}
               className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-700"
             >
               הסרה
@@ -127,7 +129,7 @@ export function ShiftSlotCard({
       <div className="mt-2 flex flex-col gap-1">
         <button
           type="button"
-          onClick={onAddWorker}
+          onClick={() => onAddWorker(instance)}
           className="w-full rounded-md bg-white/90 px-1 py-1 text-[10px] font-semibold leading-4 text-slate-800 sm:text-[11px]"
         >
           הוספת עובד

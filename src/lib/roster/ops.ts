@@ -1,10 +1,6 @@
 import type { ShiftType } from "../types";
-import {
-  ASSIGNMENT_UNUSED_MESSAGE,
-  REQUIRED_HEADCOUNT,
-  SPECIAL_DUTY_KINDS,
-} from "./constants";
-import { isClockTime } from "./time";
+import { REQUIRED_HEADCOUNT, SPECIAL_DUTY_KINDS } from "./constants";
+import { instanceInterval, intervalsOverlap, isClockTime } from "./time";
 import {
   defaultManualHeadcount,
   generateWeek,
@@ -121,27 +117,94 @@ export function cancelInstance(
   };
 }
 
-/** Assignment stays unused until a worker has submitted availability. */
+function assignmentBlock(
+  state: RosterState,
+  instance: ShiftInstance,
+  workerId: string,
+  ignoreAssignmentId?: string,
+): string | null {
+  const worker = state.workers.find((item) => item.id === workerId);
+  if (!worker) return "העובד לא נמצא ברשימה";
+  if (!worker.active) return "העובד אינו פעיל";
+  if (instance.cancelled) return "המשמרת לא נמצאה";
+
+  const onShift = state.assignments.filter(
+    (assignment) =>
+      assignment.shiftInstanceId === instance.id &&
+      assignment.id !== ignoreAssignmentId,
+  );
+  if (onShift.some((assignment) => assignment.workerId === workerId)) {
+    return "העובד כבר משובץ במשמרת זו";
+  }
+  if (onShift.length >= instance.requiredHeadcount) {
+    return "המשמרת מלאה";
+  }
+
+  const targetInterval = instanceInterval(
+    instance.startDate,
+    instance.startTime,
+    instance.endTime,
+  );
+  for (const assignment of state.assignments) {
+    if (assignment.workerId !== workerId || assignment.id === ignoreAssignmentId) {
+      continue;
+    }
+    const other = state.instances.find(
+      (item) => item.id === assignment.shiftInstanceId,
+    );
+    if (!other || other.cancelled) continue;
+    const overlaps = intervalsOverlap(
+      targetInterval,
+      instanceInterval(other.startDate, other.startTime, other.endTime),
+    );
+    if (overlaps) return "העובד כבר משובץ במשמרת חופפת";
+  }
+
+  return null;
+}
+
+/** Manual assignment. Availability submission is not required. */
 export function assignWorker(
   state: RosterState,
   instanceId: string,
   workerId: string,
   now: string = new Date().toISOString(),
 ): OpResult {
-  void state;
-  void instanceId;
-  void workerId;
-  void now;
-  return fail(ASSIGNMENT_UNUSED_MESSAGE);
+  const instance = state.instances.find((item) => item.id === instanceId);
+  if (!instance || instance.cancelled) return fail("המשמרת לא נמצאה");
+  const blocked = assignmentBlock(state, instance, workerId);
+  if (blocked) return fail(blocked);
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      assignments: [
+        ...state.assignments,
+        {
+          id: `assign-${instanceId}-${workerId}-${now}`,
+          shiftInstanceId: instanceId,
+          workerId,
+          assignedAt: now,
+        },
+      ],
+    },
+  };
 }
 
 export function removeAssignment(
   state: RosterState,
   assignmentId: string,
 ): OpResult {
-  void state;
-  void assignmentId;
-  return fail(ASSIGNMENT_UNUSED_MESSAGE);
+  const assignment = state.assignments.find((item) => item.id === assignmentId);
+  if (!assignment) return fail("השיבוץ לא נמצא");
+  return {
+    ok: true,
+    state: {
+      ...state,
+      assignments: state.assignments.filter((item) => item.id !== assignmentId),
+    },
+  };
 }
 
 export function moveAssignment(
@@ -150,16 +213,42 @@ export function moveAssignment(
   targetInstanceId: string,
   now: string = new Date().toISOString(),
 ): OpResult {
-  void state;
-  void assignmentId;
-  void targetInstanceId;
-  void now;
-  return fail(ASSIGNMENT_UNUSED_MESSAGE);
+  const assignment = state.assignments.find((item) => item.id === assignmentId);
+  if (!assignment) return fail("השיבוץ לא נמצא");
+  if (assignment.shiftInstanceId === targetInstanceId) {
+    return fail("העובד כבר משובץ במשמרת זו");
+  }
+  const target = state.instances.find((item) => item.id === targetInstanceId);
+  if (!target || target.cancelled) return fail("המשמרת לא נמצאה");
+  const blocked = assignmentBlock(
+    state,
+    target,
+    assignment.workerId,
+    assignment.id,
+  );
+  if (blocked) return fail(blocked);
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      assignments: state.assignments.map((item) =>
+        item.id === assignmentId
+          ? { ...item, shiftInstanceId: targetInstanceId, assignedAt: now }
+          : item,
+      ),
+    },
+  };
 }
 
-export function assignmentBlockedReason(state: RosterState): string | null {
-  void state;
-  return ASSIGNMENT_UNUSED_MESSAGE;
+export function assignmentBlockedReason(
+  state: RosterState,
+  instanceId: string,
+  workerId: string,
+): string | null {
+  const instance = state.instances.find((item) => item.id === instanceId);
+  if (!instance || instance.cancelled) return "המשמרת לא נמצאה";
+  return assignmentBlock(state, instance, workerId);
 }
 
 function isAvailabilityCell(value: AvailabilityCellRef): boolean {
@@ -209,7 +298,6 @@ export function submitWorkerAvailability(
     ok: true,
     state: {
       ...state,
-      assignments: [],
       availabilitySubmissions: [...rest, nextSubmission],
     },
   };
