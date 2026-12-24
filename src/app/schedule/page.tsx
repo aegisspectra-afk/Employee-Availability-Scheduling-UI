@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { SchedulePage } from "@/components/schedule/SchedulePage";
+import { RosterPage } from "@/components/roster/RosterPage";
 
 export const metadata: Metadata = {
-  title: "סידור עבודה – G1 SmartShift",
+  title: "סידור עבודה | G1",
   description:
-    "לוח סידור עבודה שבועי עם בדיקת התאמה לשיבוץ, מנוחה ושעות עבודה — דמו",
+    "לוח סידור עבודה שבועי לתשע יחידות סיור — משמרות, חוסרים ושיבוץ ידני",
 };
 
 export default function Page() {
-  return <SchedulePage />;
+  return <RosterPage />;
 }

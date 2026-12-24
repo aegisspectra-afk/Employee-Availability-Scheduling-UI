@@ -15,7 +15,6 @@ import {
   formatTimestamp,
   isDeadlinePassed,
 } from "@/lib/week-utils";
-import { AppNav } from "@/components/layout/AppNav";
 import { WeekSelector } from "./WeekSelector";
 type AvailabilityHeaderProps = {
   employee: Employee;
@@ -123,7 +122,6 @@ export function AvailabilityHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <AppNav />
             <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1">
               <UserRound className="h-3.5 w-3.5 text-slate-400" aria-hidden />
               <div className="leading-tight">

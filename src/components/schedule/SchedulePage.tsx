@@ -3,7 +3,6 @@
 import { useCallback, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useSchedule } from "@/hooks/useSchedule";
-import { AppNav } from "@/components/layout/AppNav";
 import { WeekSelector } from "@/components/availability/WeekSelector";
 import { Toast } from "@/components/availability/Toast";
 import { FIT_LEVEL_LABELS, SCHEDULE_TITLE } from "@/lib/scheduling/constants";
@@ -136,9 +135,6 @@ export function SchedulePage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <AppNav />
-            </div>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
