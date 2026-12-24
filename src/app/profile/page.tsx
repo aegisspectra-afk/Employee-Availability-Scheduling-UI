@@ -1,8 +1,19 @@
-import type { Metadata } from "next";
-import { EmptyPage } from "@/components/layout/EmptyPage";
+"use client";
 
-export const metadata: Metadata = { title: "פרופיל | G1" };
+import { useEffect, useState } from "react";
+import { PageFrame } from "@/components/workforce/PageFrame";
+import { api } from "@/components/workforce/api";
 
 export default function Page() {
-  return <EmptyPage title="פרופיל" />;
+  const [text, setText] = useState("");
+  useEffect(() => {
+    api<{ user: { displayName: string; role: string } }>("/api/v1/me").then((data) => {
+      setText(`${data.user.displayName} · ${data.user.role}`);
+    });
+  }, []);
+  return (
+    <PageFrame title="פרופיל">
+      <p>{text}</p>
+    </PageFrame>
+  );
 }

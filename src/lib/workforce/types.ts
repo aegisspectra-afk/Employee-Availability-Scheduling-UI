@@ -1,0 +1,192 @@
+export type RoleCode =
+  | "vp"
+  | "national_ops_manager"
+  | "regional_ops_manager"
+  | "patrol_manager"
+  | "patrol_officer"
+  | "control_room";
+
+export type Portal = "management" | "employee" | "control_room";
+
+export type ComplianceStatus = "BLOCK" | "WARNING" | "APPROVAL" | "PASS";
+
+export type ShiftType = "morning" | "afternoon" | "night";
+
+export type SessionUser = {
+  userId: string;
+  displayName: string;
+  role: RoleCode;
+  organizationIds: string[];
+  unitIds: string[];
+  employeeId: string | null;
+  portal: Portal;
+  mustChangePassword: boolean;
+  capabilities: string[];
+};
+
+export type EmployeeRecord = {
+  id: string;
+  organizationId: string;
+  fullName: string;
+  employeeNumber: string | null;
+  personalPhone: string | null;
+  operationalPhone: string | null;
+  operationalPhoneApproved: boolean;
+  nationalIdPresent: boolean;
+  roleTitle: string | null;
+  homeUnitId: string | null;
+  employmentStatus: string | null;
+  startDate: string | null;
+  employmentScope: string | null;
+  employmentType: string | null;
+  weeklyRestDay: number | null;
+  userId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type UnitRecord = {
+  id: string;
+  organizationId: string;
+  nameHe: string;
+  sortOrder: number;
+  operationalAddress: string | null;
+};
+
+export type ShiftTemplate = {
+  id: string;
+  unitId: string;
+  weekday: number;
+  shiftType: ShiftType;
+  startTime: string;
+  endTime: string;
+};
+
+export type ShiftRecord = {
+  id: string;
+  organizationId: string;
+  unitId: string;
+  weekStart: string;
+  startDate: string;
+  shiftType: ShiftType;
+  startTime: string;
+  endTime: string;
+  requiredHeadcount: number;
+  cancelled: boolean;
+  published: boolean;
+};
+
+export type AssignmentRecord = {
+  id: string;
+  shiftId: string;
+  employeeId: string;
+  state: "draft" | "published";
+};
+
+export type AvailabilityWindow = {
+  id: string;
+  employeeId: string;
+  workDate: string;
+  startTime: string;
+  endTime: string;
+  status: "available" | "preferred" | "unavailable" | "approved_constraint";
+  note: string | null;
+};
+
+export type LeaveRecord = {
+  id: string;
+  organizationId: string;
+  employeeId: string;
+  kind: "annual" | "sick" | "reserve" | "holiday" | "other";
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  status: "pending" | "approved" | "rejected";
+  decidedBy: string | null;
+  decidedAt: string | null;
+};
+
+export type SwapRecord = {
+  id: string;
+  organizationId: string;
+  fromAssignmentId: string;
+  toEmployeeId: string;
+  requestedBy: string;
+  peerAccepted: boolean;
+  status: "pending_peer" | "pending_manager" | "approved" | "rejected";
+  decidedBy: string | null;
+};
+
+export type AttendanceRecord = {
+  id: string;
+  employeeId: string;
+  shiftId: string;
+  actualStart: string | null;
+  actualEnd: string | null;
+  overtimeMinutes: number;
+  lateMinutes: number;
+};
+
+export type ScheduleVersion = {
+  id: string;
+  weekStart: string;
+  versionNumber: number;
+  publishedBy: string;
+  publishedAt: string;
+  assignmentSnapshot: AssignmentRecord[];
+};
+
+export type AuditEntry = {
+  id: string;
+  at: string;
+  actorUserId: string;
+  action: string;
+  detail: string;
+};
+
+export type ComplianceFinding = {
+  ruleId: string;
+  status: ComplianceStatus;
+  message: string;
+};
+
+export type AuthAccount = {
+  userId: string;
+  organizationCode: string;
+  nationalIdHmac: string;
+  passwordHash: string;
+  displayName: string;
+  role: RoleCode;
+  organizationIds: string[];
+  unitIds: string[];
+  employeeId: string | null;
+  mustChangePassword: boolean;
+  failedAttempts: number;
+  lockedUntil: string | null;
+  capabilities: string[];
+};
+
+export type WorkforceState = {
+  version: 1;
+  employees: EmployeeRecord[];
+  units: UnitRecord[];
+  templates: ShiftTemplate[];
+  shifts: ShiftRecord[];
+  assignments: AssignmentRecord[];
+  availability: AvailabilityWindow[];
+  leave: LeaveRecord[];
+  swaps: SwapRecord[];
+  attendance: AttendanceRecord[];
+  versions: ScheduleVersion[];
+  audit: AuditEntry[];
+  accounts: AuthAccount[];
+  laborRules: {
+    version: string;
+    weeklyHours: number;
+    dailyHoursMax: number;
+    minRestHours: number;
+    weeklyRestHours: number;
+    patrolShiftHours: number;
+    handoverMinutes: number;
+  };
+};

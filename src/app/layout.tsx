@@ -11,9 +11,8 @@ const heebo = Heebo({
 });
 
 export const metadata: Metadata = {
-  title: "הגשת זמינות שבועית | G1",
-  description:
-    "ממשק הגשת זמינות עובדים — אב־טיפוס מקצועי לפלטפורמת תזמון כוח אדם",
+  title: "G1 Workforce",
+  description: "מערכת לניהול כוח אדם, משמרות ותפעול",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
