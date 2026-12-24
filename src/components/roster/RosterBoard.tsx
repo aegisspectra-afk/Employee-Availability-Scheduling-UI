@@ -125,7 +125,6 @@ function UnitBlock({
 }: {
   unitId: string;
   unitName: string;
-  weekId: string;
   dates: Date[];
   visibleDays: number[];
   layout: "grid" | "stack";
