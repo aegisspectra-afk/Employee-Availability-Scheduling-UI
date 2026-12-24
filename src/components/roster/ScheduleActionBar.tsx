@@ -35,7 +35,7 @@ export function ScheduleActionBar({
   return (
     <div
       aria-label="פעולות סידור"
-      className="flex flex-wrap items-center gap-1.5"
+      className="flex w-full min-w-0 flex-wrap items-center gap-1.5"
     >
       <DisabledAction label="פתוח להגשות" reason="לא זמין" />
       <button type="button" onClick={onShowShortages} className={activeBtn}>

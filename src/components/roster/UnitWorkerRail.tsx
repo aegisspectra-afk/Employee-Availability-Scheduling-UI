@@ -51,7 +51,7 @@ export function UnitWorkerRail({
                 <button
                   type="button"
                   onClick={() => onOpenWorker(worker.id)}
-                  className="w-full rounded-xl border border-slate-100 bg-white px-3 py-2 text-right text-sm font-medium text-slate-800 hover:border-blue-200"
+                  className="w-full break-words rounded-xl border border-slate-100 bg-white px-2 py-2 text-right text-sm font-medium leading-5 text-slate-800 hover:border-blue-200"
                 >
                   {worker.displayName}
                 </button>

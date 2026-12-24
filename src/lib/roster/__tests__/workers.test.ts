@@ -59,13 +59,13 @@ describe("delivered worker list", () => {
   it("starts every worker with an empty availability grid", () => {
     const generated = generateWeek(createInitialRosterState(), WEEK, NOW);
     expect(AVAILABILITY_COLUMNS.map((column) => column.label)).toEqual([
-      "שבת",
-      "שישי",
-      "חמישי",
-      "רביעי",
-      "שלישי",
-      "שני",
       "ראשון",
+      "שני",
+      "שלישי",
+      "רביעי",
+      "חמישי",
+      "שישי",
+      "שבת",
     ]);
     for (const worker of generated.workers) {
       for (const column of AVAILABILITY_COLUMNS) {

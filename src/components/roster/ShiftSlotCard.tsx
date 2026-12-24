@@ -49,7 +49,7 @@ export function ShiftSlotCard({
     <article
       id={`shift-${instance.id}`}
       className={[
-        "rounded-lg border p-2",
+        "min-w-0 rounded-lg border p-1.5 sm:p-2",
         theme.header,
         shortage ? "border-orange-500 ring-1 ring-orange-300" : "",
         full ? "border-emerald-500 ring-1 ring-emerald-200" : "",
@@ -57,9 +57,9 @@ export function ShiftSlotCard({
       ].join(" ")}
     >
       <div className="flex items-start justify-between gap-1">
-        <p className={`flex items-center gap-1 text-[11px] font-bold ${theme.text}`}>
-          <Icon className="h-3.5 w-3.5" aria-hidden />
-          {SHIFT_TYPE_LABELS[instance.shiftType]}
+        <p className={`flex min-w-0 items-center gap-1 text-[10px] font-bold sm:text-[11px] ${theme.text}`}>
+          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{SHIFT_TYPE_LABELS[instance.shiftType]}</span>
         </p>
         <span
           className={[
@@ -70,8 +70,12 @@ export function ShiftSlotCard({
           {assigned}/{instance.requiredHeadcount}
         </span>
       </div>
-      <p className={`mt-0.5 text-[11px] ${theme.sub}`}>
-        <ClockRange startTime={instance.startTime} endTime={instance.endTime} />
+      <p className={`mt-0.5 text-[10px] sm:text-[11px] ${theme.sub}`}>
+        <ClockRange
+          startTime={instance.startTime}
+          endTime={instance.endTime}
+          className="max-w-full flex-wrap"
+        />
       </p>
       <p
         className={[
@@ -124,14 +128,14 @@ export function ShiftSlotCard({
         <button
           type="button"
           onClick={onAddWorker}
-          className="rounded-md bg-white/90 px-1.5 py-1 text-[11px] font-semibold text-slate-800"
+          className="w-full rounded-md bg-white/90 px-1 py-1 text-[10px] font-semibold leading-4 text-slate-800 sm:text-[11px]"
         >
           הוספת עובד
         </button>
         <button
           type="button"
           onClick={() => onEdit(instance)}
-          className="rounded-md px-1.5 py-1 text-[11px] font-semibold text-slate-600"
+          className="w-full rounded-md px-1 py-1 text-[10px] font-semibold leading-4 text-slate-600 sm:text-[11px]"
         >
           עריכת משמרת
         </button>

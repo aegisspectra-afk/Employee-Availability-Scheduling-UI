@@ -7,8 +7,8 @@ import type {
   WorkerAvailabilitySubmission,
 } from "./types";
 
-/** Sample grid order: Saturday through Sunday. */
-export const AVAILABILITY_COLUMNS = [6, 5, 4, 3, 2, 1, 0].map((day) => ({
+/** RTL week order: Sunday on the right through Saturday on the left. */
+export const AVAILABILITY_COLUMNS = [0, 1, 2, 3, 4, 5, 6].map((day) => ({
   day,
   label: DAYS[day].label,
 }));

@@ -181,9 +181,9 @@ export function RosterPage() {
   };
 
   return (
-    <div className="min-h-dvh overflow-x-auto bg-[image:var(--page-gradient)] text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95">
-        <div className="space-y-2 px-3 py-2.5 sm:px-4">
+    <div className="min-h-dvh w-full max-w-full bg-[image:var(--page-gradient)] text-slate-900">
+      <header className="sticky top-0 z-30 w-full border-b border-slate-200/80 bg-white/95">
+        <div className="w-full space-y-2 px-2 py-2.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <div
@@ -202,7 +202,7 @@ export function RosterPage() {
                   aria-label="בורר יחידה"
                   value={PATROL_BODY_ID}
                   onChange={() => undefined}
-                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800"
+                  className="max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800"
                 >
                   <option value={PATROL_BODY_ID}>{PATROL_BODY_NAME}</option>
                 </select>
@@ -295,9 +295,9 @@ export function RosterPage() {
         </div>
       </header>
 
-      <div className="flex items-start gap-3 p-3">
+      <div className="flex w-full min-w-0 items-start gap-2 p-2 sm:gap-3 sm:p-3">
         {!drawerRail && (
-          <div className="w-64 shrink-0">
+          <div className="w-44 shrink-0 lg:w-52 xl:w-60">
             <UnitWorkerRail
               bodyName={PATROL_BODY_NAME}
               workers={state.workers}

@@ -52,15 +52,15 @@ export function RosterBoard({
   return (
     <section
       aria-label="לוח סיור שבועי"
-      className="rounded-2xl border border-slate-200 bg-white shadow-sm"
+      className="min-w-0 w-full rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
       <div
-        className={layout === "grid" ? "w-full min-w-[68rem]" : "min-w-0"}
+        className={layout === "grid" ? "w-full min-w-0" : "min-w-0"}
         style={
           layout === "grid"
             ? {
                 display: "grid",
-                gridTemplateColumns: `7rem repeat(${visibleDays.length}, minmax(8.25rem, 1fr))`,
+                gridTemplateColumns: `minmax(3.75rem, 5.5rem) repeat(${visibleDays.length}, minmax(0, 1fr))`,
               }
             : undefined
         }
@@ -199,7 +199,7 @@ function UnitBlock({
           <button
             type="button"
             onClick={() => onCreate(unitId, startDate)}
-            className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600"
+            className="flex w-full min-w-0 items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 bg-white px-1 py-1.5 text-center text-[10px] font-semibold leading-4 text-slate-600 sm:text-[11px]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />
             הוספת משמרת
@@ -220,8 +220,8 @@ function UnitBlock({
 
   return (
     <>
-      <div className="sticky right-0 z-10 flex items-start border-b border-l border-slate-100 bg-white px-2 py-3 text-sm font-bold text-slate-900">
-        {unitName}
+      <div className="sticky right-0 z-10 flex min-w-0 items-start border-b border-l border-slate-100 bg-white px-1.5 py-3 text-xs font-bold leading-4 text-slate-900 sm:px-2 sm:text-sm">
+        <span className="break-words">{unitName}</span>
       </div>
       {cells}
     </>
