@@ -6,7 +6,11 @@ import { DAYS } from "@/lib/constants";
 import { formatDayHeader, getWeekDates, isWeekendDayIndex } from "@/lib/week-utils";
 import { SHIFT_TYPE_LABELS } from "@/lib/roster/constants";
 import { assignedCount } from "@/lib/roster/derived";
-import { crossesMidnight } from "@/lib/roster/time";
+import {
+  crossesMidnight,
+  formatDurationHours,
+  instanceDurationHours,
+} from "@/lib/roster/time";
 import { sortedActiveUnits } from "@/lib/roster/catalog";
 import type {
   RosterState,
@@ -101,7 +105,10 @@ function ShiftCell({
       ].join(" ")}
     >
       <span className="flex items-center justify-between gap-1 text-[10px] text-slate-600">
-        <ClockRange startTime={instance.startTime} endTime={instance.endTime} />
+        <span className="flex min-w-0 flex-col">
+          <ClockRange startTime={instance.startTime} endTime={instance.endTime} />
+          <span>{formatDurationHours(instanceDurationHours(instance))} שע׳</span>
+        </span>
         <span className="tabular-nums font-semibold">
           {assigned}/{instance.requiredHeadcount}
         </span>

@@ -66,6 +66,8 @@ export type AssignmentLogAction =
   | "move"
   | "swap"
   | "remove"
+  | "delete"
+  | "structure"
   | "publish"
   | "unpublish";
 

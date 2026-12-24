@@ -8,10 +8,15 @@ import {
   availabilityRefusal,
   workerShiftBlock,
 } from "./candidates";
-import { isClockTime } from "./time";
+import { isClockTime, weekdayOfDate } from "./time";
+import {
+  previewDayStructure,
+  type DayStructure,
+} from "./structure";
 import {
   defaultManualHeadcount,
   generateWeek,
+  templateInstanceId,
   weekIdForStartDate,
 } from "./week";
 import type {
@@ -162,17 +167,148 @@ export function cancelInstance(
   if (!instance) return fail("המשמרת לא נמצאה");
   if (instance.cancelled) return { ok: true, state };
 
+  const assigned = state.assignments.filter(
+    (assignment) => assignment.shiftInstanceId === instanceId,
+  );
+  if (assigned.length > 0) {
+    const names = assigned
+      .map((assignment) => workerLabel(state, assignment.workerId))
+      .join(", ");
+    return fail(`לא ניתן למחוק משמרת עם עובדים משובצים: ${names}`);
+  }
+
   return {
     ok: true,
-    state: {
-      ...state,
-      instances: state.instances.map((item) =>
-        item.id === instanceId ? touch(item, now, { cancelled: true }) : item,
-      ),
-      assignments: state.assignments.filter(
-        (assignment) => assignment.shiftInstanceId !== instanceId,
-      ),
-    },
+    state: logAction(
+      {
+        ...state,
+        instances: state.instances.map((item) =>
+          item.id === instanceId ? touch(item, now, { cancelled: true }) : item,
+        ),
+      },
+      instance.weekId,
+      "delete",
+      `נמחקה ${shiftLabel(state, instance)}`,
+      now,
+    ),
+  };
+}
+
+/** Changes one unit's dated shifts. Templates stay unchanged. Assignments are not dropped. */
+export function applyDayStructure(
+  state: RosterState,
+  unitId: string,
+  startDate: string,
+  structure: DayStructure,
+  now: string = new Date().toISOString(),
+): OpResult {
+  const preview = previewDayStructure(state, unitId, startDate, structure);
+  if (preview.blockedNames.length > 0) {
+    return fail(
+      `לא ניתן לשנות את מבנה המשמרות לפני העברה או הסרה של: ${preview.blockedNames.join(", ")}`,
+    );
+  }
+
+  let next = state;
+  const weekId = weekIdForStartDate(startDate);
+  const weekday = weekdayOfDate(startDate);
+
+  for (const shift of preview.shifts) {
+    if (shift.action === "keep") continue;
+    if (shift.action === "cancel") {
+      if (!shift.instanceId) continue;
+      const assigned = next.assignments.filter(
+        (assignment) => assignment.shiftInstanceId === shift.instanceId,
+      );
+      if (assigned.length > 0) {
+        const names = assigned
+          .map((assignment) => workerLabel(next, assignment.workerId))
+          .join(", ");
+        return fail(
+          `לא ניתן לשנות את מבנה המשמרות לפני העברה או הסרה של: ${names}`,
+        );
+      }
+      next = {
+        ...next,
+        instances: next.instances.map((instance) =>
+          instance.id === shift.instanceId
+            ? touch(instance, now, { cancelled: true })
+            : instance,
+        ),
+      };
+      continue;
+    }
+
+    const template = next.templates.find(
+      (item) =>
+        item.unitId === unitId &&
+        item.weekday === weekday &&
+        item.shiftType === shift.shiftType &&
+        item.active,
+    );
+    const preferredId = template ? templateInstanceId(template.id, startDate) : null;
+    const existing =
+      (shift.instanceId
+        ? next.instances.find((instance) => instance.id === shift.instanceId)
+        : undefined) ??
+      (preferredId
+        ? next.instances.find((instance) => instance.id === preferredId)
+        : undefined);
+
+    if (existing) {
+      next = {
+        ...next,
+        instances: next.instances.map((instance) =>
+          instance.id === existing.id
+            ? touch(instance, now, {
+                cancelled: false,
+                startTime: shift.startTime,
+                endTime: shift.endTime,
+                shiftType: shift.shiftType,
+              })
+            : instance,
+        ),
+      };
+    } else {
+      const created = createManualInstance(
+        next,
+        {
+          unitId,
+          startDate,
+          shiftType: shift.shiftType,
+          startTime: shift.startTime,
+          endTime: shift.endTime,
+          nonce: `${shift.shiftType}-${now}`,
+        },
+        now,
+      );
+      if (!created.ok) return created;
+      next = created.state;
+    }
+  }
+
+  for (const instance of next.instances) {
+    if (instance.unitId !== unitId || instance.startDate !== startDate || instance.cancelled) {
+      continue;
+    }
+    for (const assignment of next.assignments) {
+      if (assignment.shiftInstanceId !== instance.id) continue;
+      const blocked = workerShiftBlock(next, instance, assignment.workerId, [assignment.id]);
+      if (blocked) return fail(blocked);
+    }
+  }
+
+  return {
+    ok: true,
+    state: logAction(
+      next,
+      weekId,
+      "structure",
+      structure === "two-twelve"
+        ? `עודכן מבנה ${preview.unitName} ב־${startDate} לשתי משמרות של 12 שעות`
+        : `עודכן מבנה ${preview.unitName} ב־${startDate} למשמרות התבנית`,
+      now,
+    ),
   };
 }
 

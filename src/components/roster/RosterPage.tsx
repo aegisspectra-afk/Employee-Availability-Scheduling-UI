@@ -76,6 +76,7 @@ export function RosterPage() {
     createShift,
     editShift,
     cancelShift,
+    applyStructure,
     createSpecial,
     editSpecial,
     cancelSpecial,
@@ -665,6 +666,22 @@ export function RosterPage() {
             const error = changeHeadcount(openShift.id, requiredHeadcount);
             if (error) return error;
             showToast("התקן עודכן");
+            return null;
+          }}
+          onDelete={() => {
+            const error = cancelShift(openShift.id);
+            if (error) return error;
+            showToast("המשמרת נמחקה");
+            return null;
+          }}
+          onApplyStructure={(structure) => {
+            const error = applyStructure(
+              openShift.unitId,
+              openShift.startDate,
+              structure,
+            );
+            if (error) return error;
+            showToast("מבנה המשמרות עודכן לתאריך זה בלבד");
             return null;
           }}
         />

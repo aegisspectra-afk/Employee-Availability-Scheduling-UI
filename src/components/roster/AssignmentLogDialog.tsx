@@ -65,7 +65,7 @@ export function AssignmentLogDialog({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           {visible.length === 0 ? (
-            <p className="text-sm text-slate-500">אין עדיין פעולות שיבוץ או פרסום בשבוע זה.</p>
+            <p className="text-sm text-slate-500">אין עדיין פעולות שיבוץ, מחיקה או פרסום בשבוע זה.</p>
           ) : (
             <ul className="space-y-2">
               {visible.map((entry) => (

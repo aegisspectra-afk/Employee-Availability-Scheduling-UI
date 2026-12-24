@@ -7,6 +7,7 @@ import { ROSTER_STORAGE_KEY } from "@/lib/roster/constants";
 import { deriveWeek } from "@/lib/roster/derived";
 import {
   assignWorker,
+  applyDayStructure,
   cancelInstance,
   cancelSpecialShift,
   createManualInstance,
@@ -30,6 +31,7 @@ import type {
   RosterState,
   SpecialDutyKind,
 } from "@/lib/roster/types";
+import type { DayStructure } from "@/lib/roster/structure";
 
 function persist(next: RosterState): RosterState {
   saveRosterState(next);
@@ -136,6 +138,22 @@ export function useRoster() {
       let resultError: string | null = null;
       commit((latest) => {
         const result = updateInstanceTimes(latest, instanceId, patch);
+        if (!result.ok) {
+          resultError = result.error;
+          return latest;
+        }
+        return result.state;
+      });
+      return resultError;
+    },
+    [commit],
+  );
+
+  const applyStructure = useCallback(
+    (unitId: string, startDate: string, structure: DayStructure) => {
+      let resultError: string | null = null;
+      commit((latest) => {
+        const result = applyDayStructure(latest, unitId, startDate, structure);
         if (!result.ok) {
           resultError = result.error;
           return latest;
@@ -367,6 +385,7 @@ export function useRoster() {
     createShift,
     editShift,
     cancelShift,
+    applyStructure,
     createSpecial,
     editSpecial,
     cancelSpecial,
