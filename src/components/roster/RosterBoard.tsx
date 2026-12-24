@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { format } from "date-fns";
-import { ChevronDown, ChevronLeft, Moon } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronUp, Moon } from "lucide-react";
 import { DAYS } from "@/lib/constants";
 import { formatDayHeader, getWeekDates, isWeekendDayIndex } from "@/lib/week-utils";
 import { SHIFT_TYPE_LABELS } from "@/lib/roster/constants";
@@ -166,6 +167,19 @@ export function RosterBoard({
   const units = sortedActiveUnits(state.units);
   const shortageIds = new Set(derived.shortages.map((item) => item.instanceId));
   const dayIndexes = layout === "stack" ? visibleDays.slice(0, 1) : visibleDays;
+  const [expandedShiftTypes, setExpandedShiftTypes] = useState<Set<string>>(new Set());
+
+  const shiftTypeKey = (unitId: string, shiftType: ShiftType) => `${unitId}:${shiftType}`;
+
+  const toggleShiftType = (unitId: string, shiftType: ShiftType) => {
+    const key = shiftTypeKey(unitId, shiftType);
+    setExpandedShiftTypes((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   return (
     <section
@@ -180,8 +194,8 @@ export function RosterBoard({
       <div
         className="grid min-w-0"
         style={{
-          gridTemplateColumns: `7.25rem repeat(${dayIndexes.length}, minmax(6.75rem, 1fr))`,
-          minWidth: layout === "grid" ? `${7.25 + dayIndexes.length * 6.75}rem` : undefined,
+          gridTemplateColumns: `8.5rem repeat(${dayIndexes.length}, minmax(6.75rem, 1fr))`,
+          minWidth: layout === "grid" ? `${8.5 + dayIndexes.length * 6.75}rem` : undefined,
         }}
       >
         <div
@@ -256,14 +270,49 @@ export function RosterBoard({
                   const visibleDates = dayIndexes.map((dayIndex) =>
                     format(dates[dayIndex], "yyyy-MM-dd"),
                   );
-                  const rows = Math.max(1, rowCountFor(state, unit.id, visibleDates, shiftType));
+                  const typeExpanded =
+                    !shortageOnly && expandedShiftTypes.has(shiftTypeKey(unit.id, shiftType));
+                  const instanceRows = Math.max(
+                    1,
+                    rowCountFor(state, unit.id, visibleDates, shiftType),
+                  );
+                  const rows = instanceRows;
                   return Array.from({ length: rows }, (_, rowIndex) => (
                     <div key={`${unit.id}-${shiftType}-${rowIndex}`} className="contents">
-                      <div className="sticky right-0 z-10 flex min-w-0 items-start border-b border-l border-slate-100 bg-white px-1.5 py-1.5 text-[11px] font-bold text-slate-800">
-                        {rowIndex === 0 && !shortageOnly ? (
+                      <div className="sticky right-0 z-10 flex min-w-0 flex-col items-stretch gap-1 border-b border-l border-slate-100 bg-white px-1.5 py-1.5 text-[11px] font-bold text-slate-800">
+                        {rowIndex === 0 ? (
+                          <div className="flex items-center gap-1">
+                            {!shortageOnly && (
+                              <button
+                                type="button"
+                                aria-expanded={typeExpanded}
+                                aria-label={
+                                  typeExpanded
+                                    ? `כווץ משמרת ${SHIFT_TYPE_LABELS[shiftType]} ב${unit.nameHe}`
+                                    : `הרחב משמרת ${SHIFT_TYPE_LABELS[shiftType]} ב${unit.nameHe}`
+                                }
+                                onClick={() => toggleShiftType(unit.id, shiftType)}
+                                className="rounded p-0.5 text-slate-600"
+                              >
+                                {typeExpanded ? (
+                                  <ChevronUp className="h-3.5 w-3.5" aria-hidden />
+                                ) : (
+                                  <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                                )}
+                              </button>
+                            )}
+                            <span>{SHIFT_TYPE_LABELS[shiftType]}</span>
+                          </div>
+                        ) : (
+                          <span>
+                            {SHIFT_TYPE_LABELS[shiftType]}
+                            {` ${rowIndex + 1}`}
+                          </span>
+                        )}
+                        {rowIndex === 0 && typeExpanded && (
                           <button
                             type="button"
-                            aria-label={`הוסף משמרת ${SHIFT_TYPE_LABELS[shiftType]} ל${unit.nameHe}`}
+                            aria-label={`הוסף שורת ${SHIFT_TYPE_LABELS[shiftType]} ל${unit.nameHe}`}
                             onClick={() => {
                               const startDate =
                                 visibleDates.find(
@@ -272,15 +321,10 @@ export function RosterBoard({
                                 ) ?? visibleDates[0];
                               if (startDate) onAddSameType(unit.id, startDate, shiftType);
                             }}
-                            className="text-right font-bold"
+                            className="rounded border border-dashed border-slate-300 px-1 py-0.5 text-[10px] font-semibold text-slate-600"
                           >
-                            {SHIFT_TYPE_LABELS[shiftType]}
+                            הוסף שורה
                           </button>
-                        ) : (
-                          <span>
-                            {SHIFT_TYPE_LABELS[shiftType]}
-                            {rowIndex > 0 ? ` ${rowIndex + 1}` : ""}
-                          </span>
                         )}
                       </div>
                       {dayIndexes.map((dayIndex) => {
@@ -315,7 +359,7 @@ export function RosterBoard({
                                   onOpenShift={onOpenShift}
                                   onDropWorker={onDropWorker}
                                 />
-                                {rowIndex === instances.length - 1 && !shortageOnly && (
+                                {rowIndex === instances.length - 1 && typeExpanded && (
                                   <button
                                     type="button"
                                     aria-label={`הוסף משמרת ${SHIFT_TYPE_LABELS[shiftType]} ל${DAYS[dayIndex]?.label ?? startDate} ב${unit.nameHe}`}
