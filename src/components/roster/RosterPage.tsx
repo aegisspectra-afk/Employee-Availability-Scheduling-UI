@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { format } from "date-fns";
 import { useRoster } from "@/hooks/useRoster";
 import { AppNav } from "@/components/layout/AppNav";
@@ -98,6 +105,8 @@ export function RosterPage() {
   const [specialCreate, setSpecialCreate] = useState<SpecialDutyKind | null>(null);
   const [specialEdit, setSpecialEdit] = useState<SpecialShift | null>(null);
   const [openWorkerId, setOpenWorkerId] = useState<string | null>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -112,6 +121,22 @@ export function RosterPage() {
       document.body.style.overflow = previous;
     };
   }, [workersOpen]);
+
+  useEffect(() => {
+    const page = pageRef.current;
+    const header = headerRef.current;
+    if (!page || !header) return;
+    const updateOffset = () => {
+      page.style.setProperty(
+        "--schedule-sticky-offset",
+        `${Math.round(header.getBoundingClientRect().height)}px`,
+      );
+    };
+    updateOffset();
+    const observer = new ResizeObserver(updateOffset);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [isHydrated, weekId]);
 
   const changeRange = useCallback(
     (next: BoardRange) => {
@@ -190,8 +215,14 @@ export function RosterPage() {
   };
 
   return (
-    <div className="min-h-dvh w-full max-w-full bg-[image:var(--page-gradient)] text-slate-900">
-      <header className="sticky top-0 z-30 w-full border-b border-slate-200/80 bg-white/95">
+    <div
+      ref={pageRef}
+      className="min-h-dvh w-full max-w-full bg-[image:var(--page-gradient)] text-slate-900"
+    >
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-30 w-full border-b border-slate-200/80 bg-white/95"
+      >
         <div className="w-full space-y-2 px-2 py-2.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">

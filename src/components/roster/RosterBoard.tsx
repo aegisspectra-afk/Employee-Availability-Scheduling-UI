@@ -67,7 +67,10 @@ export function RosterBoard({
       >
         {layout === "grid" && (
           <>
-            <div className="sticky right-0 top-0 z-20 border-b border-slate-200 bg-slate-50 px-2 py-2 text-xs font-bold text-slate-600">
+            <div
+              className="sticky right-0 z-20 border-b border-slate-200 bg-slate-50 px-2 py-2 text-xs font-bold text-slate-600"
+              style={{ top: "var(--schedule-sticky-offset, 0px)" }}
+            >
               יחידה
             </div>
             {visibleDays.map((dayIndex) => {
@@ -75,7 +78,8 @@ export function RosterBoard({
               return (
                 <div
                   key={`head-${dayIndex}`}
-                  className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 px-2 py-2 text-center"
+                  className="sticky z-20 border-b border-slate-200 bg-slate-50 px-2 py-2 text-center"
+                  style={{ top: "var(--schedule-sticky-offset, 0px)" }}
                 >
                   <p className="text-xs font-bold text-slate-800">{DAYS[dayIndex].label}</p>
                   <p className="text-[11px] text-slate-500">{header.dateLabel}</p>
@@ -84,6 +88,21 @@ export function RosterBoard({
             })}
           </>
         )}
+        {layout === "stack" &&
+          visibleDays.map((dayIndex) => {
+            const header = formatDayHeader(dates[dayIndex]);
+            return (
+              <div
+                key={`stack-head-${dayIndex}`}
+                className="sticky z-20 border-b border-slate-200 bg-slate-50 px-3 py-2"
+                style={{ top: "var(--schedule-sticky-offset, 0px)" }}
+              >
+                <p className="text-sm font-bold text-slate-800">
+                  {DAYS[dayIndex].label} {header.dateLabel}
+                </p>
+              </div>
+            );
+          })}
 
         {units.map((unit) => (
           <UnitBlock
@@ -168,11 +187,6 @@ function UnitBlock({
           isWeekendDayIndex(dayIndex) ? "bg-slate-50/80" : "bg-white",
         ].join(" ")}
       >
-        {layout === "stack" && (
-          <p className="mb-2 text-xs font-bold text-slate-700">
-            {DAYS[dayIndex].label} {formatDayHeader(date).dateLabel}
-          </p>
-        )}
         <div className="space-y-2">
           {undefinedHours && instances.length === 0 && (
             <p className="rounded-lg border border-dashed border-amber-300 bg-amber-50 px-2 py-3 text-center text-[11px] font-semibold text-amber-900">
