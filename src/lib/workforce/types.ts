@@ -123,6 +123,47 @@ export type AvailabilityWindow = {
   note: string | null;
 };
 
+export type AvailabilityCellStatus = "unset" | "available" | "unavailable";
+export type AvailabilitySubmissionStatus = "draft" | "submitted" | "locked" | "late";
+export type AvailabilitySubmissionType = "self_submitted" | "manager_submitted" | "manager_modified";
+
+export type AvailabilityCycleRecord = {
+  id: string;
+  organizationId: string;
+  weekStart: string;
+  weekEnd: string;
+  deadlineAt: string;
+  opensAt: string;
+  timezone: "Asia/Jerusalem";
+  status: "open" | "locked";
+  createdAt: string;
+};
+
+export type AvailabilitySubmissionRecord = {
+  id: string;
+  organizationId: string;
+  cycleId: string;
+  employeeId: string;
+  submittedBy: string | null;
+  submissionType: AvailabilitySubmissionType | null;
+  status: AvailabilitySubmissionStatus;
+  submittedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  cells: Array<{ workDate: string; shiftType: ShiftType; status: AvailabilityCellStatus }>;
+};
+
+export type AvailabilityAuditRecord = {
+  id: string;
+  organizationId: string;
+  availabilityId: string;
+  actorId: string;
+  action: string;
+  oldValue: string | null;
+  newValue: string | null;
+  createdAt: string;
+};
+
 export type LeaveRecord = {
   id: string;
   organizationId: string;
@@ -251,6 +292,10 @@ export type WorkforceState = {
   shifts: ShiftRecord[];
   assignments: AssignmentRecord[];
   availability: AvailabilityWindow[];
+  availabilityCycles: AvailabilityCycleRecord[];
+  availabilitySubmissions: AvailabilitySubmissionRecord[];
+  availabilityAudit: AvailabilityAuditRecord[];
+  availabilityReminderKeys: string[];
   leave: LeaveRecord[];
   swaps: SwapRecord[];
   attendance: AttendanceRecord[];

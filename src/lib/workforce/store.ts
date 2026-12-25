@@ -20,6 +20,10 @@ let memory: WorkforceState | null = null;
 
 function normalize(state: WorkforceState): WorkforceState {
   state.notifications ??= [];
+  state.availabilityCycles ??= [];
+  state.availabilitySubmissions ??= [];
+  state.availabilityAudit ??= [];
+  state.availabilityReminderKeys ??= [];
   state.complianceChecks ??= [];
   state.dayStructures ??= [];
   state.laborRules.weeklyOvertimeCap ??= 16;
