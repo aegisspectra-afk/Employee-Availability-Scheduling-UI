@@ -14,7 +14,6 @@ type Employee = {
   fullName: string;
   employeeNumber: string | null;
   roleTitle: string | null;
-  homeUnitId: string | null;
   unitName: string | null;
   employmentStatus: string | null;
   startDate: string | null;
@@ -24,7 +23,6 @@ type Employee = {
 
 type Directory = {
   employees: Employee[];
-  units: Array<{ id: string; nameHe: string }>;
   summary: { registered: number; available: number | null; onDuty: number };
 };
 
@@ -47,7 +45,6 @@ export default function Page() {
   const [query, setQuery] = useState("");
   const [employment, setEmployment] = useState("");
   const [role, setRole] = useState("");
-  const [unitId, setUnitId] = useState("");
   const [sort, setSort] = useState<"name" | "start" | "status">("name");
   const [showArchived, setShowArchived] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -75,7 +72,6 @@ export default function Page() {
       if (query && !haystack.includes(query.trim().toLowerCase())) return false;
       if (employment && (employee.employmentStatus ?? "") !== employment) return false;
       if (role && employee.roleTitle !== role) return false;
-      if (unitId && employee.homeUnitId !== unitId) return false;
       if (!showArchived && employee.archived) return false;
       return true;
     });
@@ -84,7 +80,7 @@ export default function Page() {
       if (sort === "status") return (a.employmentStatus ?? "").localeCompare(b.employmentStatus ?? "") || a.fullName.localeCompare(b.fullName, "he");
       return a.fullName.localeCompare(b.fullName, "he");
     });
-  }, [data, query, employment, role, unitId, sort, showArchived]);
+  }, [data, query, employment, role, sort, showArchived]);
 
   return (
     <main className="min-h-dvh bg-[#F5F7FA]">
@@ -122,7 +118,7 @@ export default function Page() {
         )}
 
         <div className="mt-3 rounded-[8px] border border-[#E5EAF0] bg-white px-2 py-2">
-          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
             <input
               className={`${CONTROL} xl:col-span-1`}
               placeholder="חיפוש עובד"
@@ -139,12 +135,6 @@ export default function Page() {
               <option value="">תפקיד</option>
               {roles.map((item) => (
                 <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
-            <select className={CONTROL} value={unitId} onChange={(event) => setUnitId(event.target.value)} aria-label="אזור">
-              <option value="">אזור</option>
-              {data?.units.map((unit) => (
-                <option key={unit.id} value={unit.id}>{unit.nameHe}</option>
               ))}
             </select>
             <select className={CONTROL} value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} aria-label="מיון">
