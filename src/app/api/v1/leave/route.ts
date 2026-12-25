@@ -34,6 +34,9 @@ export async function GET() {
       ...item,
       employeeName: state.employees.find((employee) => employee.id === item.employeeId)?.fullName ?? "",
       homeUnitId: state.employees.find((employee) => employee.id === item.employeeId)?.homeUnitId ?? null,
+      decidedBy: item.decidedBy
+        ? state.accounts.find((account) => account.userId === item.decidedBy)?.displayName ?? "מנהל"
+        : null,
     })),
     balances: employees.map((employee) => ({
       employeeId: employee.id,

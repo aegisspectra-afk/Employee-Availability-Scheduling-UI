@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
 import { getWeekId } from "@/lib/week-utils";
+import { formatWhen } from "@/components/personnel/labels";
 
 export default function Page() {
   const [weekStart, setWeekStart] = useState("");
@@ -30,7 +31,7 @@ export default function Page() {
       <ul>
         {rows.map((row) => (
           <li key={row.id}>
-            {row.startDate} · {row.startTime}–{row.endTime}
+            {formatWhen(row.startDate)} · {row.startTime}–{row.endTime}
             {row.endTime < row.startTime ? " למחרת" : ""} · {units.find((unit) => unit.id === row.unitId)?.nameHe ?? ""}
           </li>
         ))}

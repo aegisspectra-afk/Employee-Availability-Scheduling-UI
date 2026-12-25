@@ -35,7 +35,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-slate-50 px-4">
       <form onSubmit={onSubmit} className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">כניסה ל־G1 Workforce</h1>
+        <h1 className="text-2xl font-bold text-slate-900">כניסה למערכת כוח אדם</h1>
         <p className="mt-2 text-sm text-slate-500">קוד ארגון, תעודת זהות וסיסמה.</p>
         <label className="mt-4 block text-sm">
           קוד ארגון

@@ -12,7 +12,7 @@ const heebo = Heebo({
 });
 
 export const metadata: Metadata = {
-  title: "G1 Workforce",
+  title: "כוח אדם",
   description: "מערכת לניהול כוח אדם, משמרות ותפעול",
 };
 

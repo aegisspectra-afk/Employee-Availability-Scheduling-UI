@@ -307,9 +307,9 @@ export function RosterPage() {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <div
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-bold text-white"
-                aria-label="לוגו G1"
+                aria-label="סמל המערכת"
               >
-                G1
+                כ״א
               </div>
               <h1 className="text-base font-bold text-slate-900 sm:text-lg">סידור עבודה</h1>
               <span className="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">

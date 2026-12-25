@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
+import { AVAILABILITY_STATUS_LABELS, formatWhen, labelOf } from "@/components/personnel/labels";
 
 type WindowRow = {
   id: string;
@@ -68,7 +69,7 @@ export default function Page() {
       </form>
       <ul className="mt-4 text-sm">
         {rows.map((row) => (
-          <li key={row.id}>{row.workDate} · {row.startTime}–{row.endTime} · {row.status}{row.note ? ` · ${row.note}` : ""}</li>
+          <li key={row.id}>{formatWhen(row.workDate)} · {row.startTime}–{row.endTime} · {labelOf(AVAILABILITY_STATUS_LABELS, row.status)}{row.note ? ` · ${row.note}` : ""}</li>
         ))}
       </ul>
     </PageFrame>

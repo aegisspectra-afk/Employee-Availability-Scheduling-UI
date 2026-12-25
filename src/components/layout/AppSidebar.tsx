@@ -53,13 +53,13 @@ export function AppSidebar() {
         <div className={collapsed ? "flex flex-col items-center gap-2" : "flex items-center gap-2"}>
           <div
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-[11px] font-bold text-white"
-            aria-label="לוגו G1"
+            aria-label="סמל המערכת"
           >
-            G1
+            כ״א
           </div>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-semibold tracking-tight text-slate-900">G1 Workforce</p>
+              <p className="text-lg font-semibold tracking-tight text-slate-900">כוח אדם</p>
               <p className="text-xs text-slate-400">{user ? ROLE_LABELS[user.role] : "ניהול כוח אדם"}</p>
             </div>
           )}

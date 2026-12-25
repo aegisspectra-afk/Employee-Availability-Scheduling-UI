@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
+import { ROLE_LABELS } from "@/lib/workforce/rbac";
+import type { RoleCode } from "@/lib/workforce/types";
 
 export default function Page() {
   const [text, setText] = useState("");
@@ -10,7 +12,7 @@ export default function Page() {
   const [message, setMessage] = useState("");
   useEffect(() => {
     api<{ user: { displayName: string; role: string }; employee: { personalPhone: string | null } | null }>("/api/v1/me").then((data) => {
-      setText(`${data.user.displayName} · ${data.user.role}`);
+      setText(`${data.user.displayName} · ${ROLE_LABELS[data.user.role as RoleCode] ?? "תפקיד"}`);
       setPersonalPhone(data.employee?.personalPhone ?? "");
     });
   }, []);

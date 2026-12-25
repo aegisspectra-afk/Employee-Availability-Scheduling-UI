@@ -23,7 +23,7 @@ export type NavItem = {
 };
 
 export const MANAGEMENT_NAV: NavItem[] = [
-  { href: "/", label: "דשבורד", icon: LayoutDashboard },
+  { href: "/", label: "לוח בקרה", icon: LayoutDashboard },
   { href: "/schedule", label: "סידור עבודה", icon: ClipboardList },
   { href: "/employees", label: "עובדים", icon: Users },
   { href: "/units", label: "יחידות", icon: Building2 },

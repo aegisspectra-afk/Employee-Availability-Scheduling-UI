@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
+import { AUDIT_ACTION_LABELS, formatWhen, labelOf } from "@/components/personnel/labels";
 
 type Rules = {
   version: string;
@@ -67,7 +68,7 @@ export default function Page() {
               .catch((err) => setError(err.message));
           }}
         >
-          <p className="font-medium">גרסה בתוקף: {rules.version}</p>
+          <p className="font-medium">גרסה בתוקף: {rules.version === "il-baseline-2026-12" ? "גרסת בסיס" : rules.version}</p>
           {(
             [
               ["weeklyHours", "שבוע עבודה רגיל"],
@@ -95,7 +96,7 @@ export default function Page() {
       <h2 className="mt-6 font-semibold">גרסאות חוק</h2>
       <ul className="text-sm">
         {versions.map((row) => (
-          <li key={row.version}>{row.version} · {row.effectiveFrom} · {row.approvedBy}</li>
+          <li key={row.version}>{row.version === "il-baseline-2026-12" ? "גרסת בסיס" : row.version} · {formatWhen(row.effectiveFrom)} · {row.approvedBy === "seed" ? "מערכת" : row.approvedBy}</li>
         ))}
       </ul>
       <h2 className="mt-6 font-semibold">תבניות משמרת</h2>
@@ -126,7 +127,7 @@ export default function Page() {
                 patrol_manager: "מנהל סיור",
                 patrol_officer: "סייר",
                 control_room: "מוקד",
-              }[account.role] ?? account.role}</option>
+              }[account.role] ?? "תפקיד"}</option>
             ))}
           </select>
           <input className="mt-2 w-full rounded border px-3 py-2" type="password" placeholder="סיסמה זמנית" value={temporaryPassword} onChange={(e) => setTemporaryPassword(e.target.value)} />
@@ -136,32 +137,7 @@ export default function Page() {
       <h2 className="mt-6 font-semibold">יומן ביקורת</h2>
       <ul className="text-sm">
         {audit.map((row) => (
-          <li key={row.at + row.action}>{row.at} · {{
-            login: "התחברות",
-            login_failed: "התחברות נכשלה",
-            logout: "יציאה",
-            assign: "שיבוץ",
-            unassign: "הסרת שיבוץ",
-            publish: "פרסום",
-            leave_submit: "הגשת חופשה",
-            leave_decide: "החלטת חופשה",
-            swap_request: "בקשת החלפה",
-            swap_peer_accept: "אישור עמית להחלפה",
-            swap_approve: "אישור החלפה",
-            swap_reject: "דחיית החלפה",
-            attendance: "נוכחות",
-            availability_submit: "הגשת זמינות",
-            availability_constraint: "מגבלה מאושרת",
-            employee_update: "עדכון כרטיס עובד",
-            profile_update: "עדכון פרופיל",
-            account_provision: "יצירת חשבון",
-            password_reset: "איפוס סיסמה",
-            labor_rules: "עדכון חוקי עבודה",
-            day_structure: "שינוי מבנה יום",
-            unit_address: "עדכון כתובת מבצעית",
-            cancel_published_shift: "ביטול משמרת שפורסמה",
-            delete_draft_shift: "מחיקת טיוטת משמרת",
-          }[row.action] ?? row.action}</li>
+          <li key={row.at + row.action}>{formatWhen(row.at)} · {labelOf(AUDIT_ACTION_LABELS, row.action, "פעולה")}</li>
         ))}
       </ul>
     </PageFrame>

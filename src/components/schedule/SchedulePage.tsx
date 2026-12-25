@@ -121,9 +121,9 @@ export function SchedulePage() {
             <div className="flex min-w-0 items-center gap-2.5">
               <div
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-bold tracking-tight text-white"
-                aria-label="לוגו G1"
+                aria-label="סמל המערכת"
               >
-                G1
+                כ״א
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <h1 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
@@ -219,7 +219,7 @@ export function SchedulePage() {
         </div>
 
         <footer className="pb-8 text-center text-xs text-slate-400">
-          דמו לתצוגה בלבד · אין שליחת הודעות אמיתית · G1 SmartShift
+          הדגמה לתצוגה בלבד · אין שליחת הודעות אמיתית
         </footer>
       </main>
 

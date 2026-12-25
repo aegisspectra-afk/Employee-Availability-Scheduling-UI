@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
 import { getWeekId } from "@/lib/week-utils";
+import { formatWhen } from "@/components/personnel/labels";
 
 export default function Page() {
   const [name, setName] = useState("");
@@ -15,7 +16,7 @@ export default function Page() {
     api<{ shifts: Array<{ startDate: string; startTime: string; endTime: string }> }>(`/api/v1/schedule?weekStart=${getWeekId()}`)
       .then((data) => {
         const first = data.shifts[0];
-        setNextShift(first ? `${first.startDate} ${first.startTime}–${first.endTime}` : "");
+        setNextShift(first ? `${formatWhen(first.startDate)} ${first.startTime}–${first.endTime}` : "");
       })
       .catch(() => setNextShift(""));
     api<{ notifications: typeof notes }>("/api/v1/notifications").then((data) => setNotes(data.notifications)).catch(() => setNotes([]));

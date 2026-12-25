@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
+import { AUDIT_ACTION_LABELS, COMPLIANCE_OUTCOME_LABELS, formatWhen, labelOf } from "@/components/personnel/labels";
 
 export default function Page() {
   const [data, setData] = useState<{
@@ -43,7 +44,7 @@ export default function Page() {
           <h2 className="mt-4 font-semibold">חריגות מחוקי עבודה</h2>
           <ul className="text-sm">
             {data.complianceExceptions.map((row) => (
-              <li key={row.at + row.action}>{row.at} · {row.outcome} · {row.ruleVersion} · {row.message}</li>
+              <li key={row.at + row.action}>{formatWhen(row.at)} · {labelOf(COMPLIANCE_OUTCOME_LABELS, row.outcome)} · {row.ruleVersion === "il-baseline-2026-12" ? "גרסת בסיס" : row.ruleVersion} · {row.message || labelOf(AUDIT_ACTION_LABELS, row.action)}</li>
             ))}
           </ul>
         </>

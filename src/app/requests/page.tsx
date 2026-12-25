@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
+import { AVAILABILITY_STATUS_LABELS, LEAVE_KIND_LABELS, formatWhen, labelOf } from "@/components/personnel/labels";
 
 export default function Page() {
   const [data, setData] = useState<{
@@ -30,13 +31,13 @@ export default function Page() {
       <h2 className="font-semibold">חלונות שהוגשו</h2>
       <ul className="mb-4 text-sm">
         {data?.availability.filter((row) => row.status !== "approved_constraint").map((row) => (
-          <li key={row.id}>{row.employeeName} · {row.workDate} · {row.startTime}–{row.endTime} · {row.status}</li>
+          <li key={row.id}>{row.employeeName} · {formatWhen(row.workDate)} · {row.startTime}–{row.endTime} · {labelOf(AVAILABILITY_STATUS_LABELS, row.status)}</li>
         ))}
       </ul>
       <h2 className="font-semibold">מגבלות שאושרו</h2>
       <ul className="mb-4 text-sm">
         {data?.availability.filter((row) => row.status === "approved_constraint").map((row) => (
-          <li key={row.id}>{row.employeeName} · {row.workDate} · {row.startTime}–{row.endTime}</li>
+          <li key={row.id}>{row.employeeName} · {formatWhen(row.workDate)} · {row.startTime}–{row.endTime}</li>
         ))}
       </ul>
       <form
@@ -58,7 +59,7 @@ export default function Page() {
       <h2 className="font-semibold">היעדרויות רשמיות</h2>
       <ul className="text-sm">
         {data?.approvedLeave.map((row) => (
-          <li key={row.id}>{row.employeeName} · {row.kind} · {row.startsAt} → {row.endsAt}</li>
+          <li key={row.id}>{row.employeeName} · {labelOf(LEAVE_KIND_LABELS, row.kind)} · {formatWhen(row.startsAt)} עד {formatWhen(row.endsAt)}</li>
         ))}
       </ul>
     </PageFrame>

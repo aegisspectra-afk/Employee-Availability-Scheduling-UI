@@ -38,7 +38,7 @@ export default function Home() {
     api<Dashboard>("/api/v1/dashboard").then(setData).catch(() => setData(null));
   }, [user]);
 
-  if (loading) return <PageFrame title="דשבורד">טוען...</PageFrame>;
+  if (loading) return <PageFrame title="לוח בקרה">טוען...</PageFrame>;
   const cards = data
     ? [
         ["עובדים ברשימה", data.namedEmployees],
@@ -56,7 +56,7 @@ export default function Home() {
     : [];
 
   return (
-    <PageFrame title="דשבורד">
+    <PageFrame title="לוח בקרה">
       {data?.emptySchedule && (
         <p className="mb-3 text-sm text-slate-500">אין עדיין נתוני סידור. צרו שבוע במסך הסידור הכללי.</p>
       )}

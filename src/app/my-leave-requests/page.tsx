@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
+import { LEAVE_KIND_LABELS, LEAVE_STATUS_LABELS, formatWhen, labelOf } from "@/components/personnel/labels";
 
 export default function Page() {
   const [startsAt, setStartsAt] = useState("");
@@ -46,7 +47,7 @@ export default function Page() {
         </label>
         <button className="rounded bg-slate-900 px-3 py-2 text-white">הגשה</button>
       </form>
-      <ul>{rows.map((row) => <li key={row.id}>{row.kind} · {row.startsAt} → {row.endsAt} · {row.status}</li>)}</ul>
+      <ul>{rows.map((row) => <li key={row.id}>{labelOf(LEAVE_KIND_LABELS, row.kind)} · {formatWhen(row.startsAt)} עד {formatWhen(row.endsAt)} · {labelOf(LEAVE_STATUS_LABELS, row.status)}</li>)}</ul>
     </PageFrame>
   );
 }

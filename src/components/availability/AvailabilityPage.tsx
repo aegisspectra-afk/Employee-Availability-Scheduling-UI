@@ -167,7 +167,7 @@ export function AvailabilityPage() {
         </>
 
         <footer className="pb-8 pt-2 text-center text-xs text-slate-400">
-          דמו לתצוגה בלבד · אין שליחה אמיתית · G1
+          הדגמה לתצוגה בלבד · אין שליחה אמיתית
         </footer>
       </main>
 

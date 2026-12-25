@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
 import { useSession } from "@/hooks/useSession";
+import { SWAP_STATUS_LABELS, labelOf } from "@/components/personnel/labels";
 
 type Swap = {
   id: string;
@@ -61,7 +62,7 @@ export default function Page() {
       )}
       {swaps.map((swap) => (
         <div key={swap.id} className="mb-2 rounded border bg-white p-3">
-          <p>{swap.fromName} → {swap.toName} · {swap.shiftLabel} · {swap.status}</p>
+          <p>{swap.fromName} אל {swap.toName} · {swap.shiftLabel} · {labelOf(SWAP_STATUS_LABELS, swap.status)}</p>
           {user?.portal === "employee" && swap.status === "pending_peer" && swap.toEmployeeId === user.employeeId && (
             <button className="mt-2 text-blue-700" onClick={() => api("/api/v1/swaps", { method: "PATCH", body: JSON.stringify({ id: swap.id, action: "peer_accept" }) }).then(load)}>אני מוכן להחליף</button>
           )}

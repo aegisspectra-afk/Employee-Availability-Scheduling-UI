@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/workforce/PageFrame";
 import { api } from "@/components/workforce/api";
 import { useSession } from "@/hooks/useSession";
+import { formatWhen } from "@/components/personnel/labels";
 
 type Row = {
   id: string;
@@ -79,8 +80,8 @@ export default function Page() {
           {rows.map((row) => (
             <tr key={row.id}>
               <td className="border p-2">{row.employeeName}</td>
-              <td className="border p-2">{row.planned}</td>
-              <td className="border p-2">{row.absent ? "נעדר" : `${row.actualStart ?? "—"} → ${row.actualEnd ?? "—"}`}</td>
+              <td className="border p-2">{row.planned.replace(/^(\d{4})-(\d{2})-(\d{2})/, (_, year, month, day) => `${Number(day)}.${Number(month)}.${year}`)}</td>
+              <td className="border p-2">{row.absent ? "נעדר" : `${formatWhen(row.actualStart) || "—"} עד ${formatWhen(row.actualEnd) || "—"}`}</td>
               <td className="border p-2">{row.lateMinutes}</td>
               <td className="border p-2">{row.overtimeMinutes}</td>
             </tr>

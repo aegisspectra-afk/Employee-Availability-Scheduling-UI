@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { api } from "@/components/workforce/api";
 import { AddPersonnelDialog } from "@/components/personnel/AddPersonnelDialog";
-import { EMPLOYMENT_LABELS } from "@/components/personnel/labels";
+import { EMPLOYMENT_LABELS, personnelNumber } from "@/components/personnel/labels";
 
 type Employee = {
   id: string;
@@ -92,12 +92,12 @@ export default function Page() {
         <section className="rounded-[8px] bg-[#0D203B] px-4 py-4 text-white">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold tracking-wide">PERSONNEL</h1>
-              <p className="mt-1 text-xs tracking-[0.14em] text-sky-100">WORKFORCE MANAGEMENT</p>
+              <h1 className="text-xl font-semibold">עובדים</h1>
+              <p className="mt-1 text-xs text-sky-100">ניהול כוח אדם</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <div className="min-w-[7.5rem] rounded-[8px] border border-white/10 bg-white/5 px-3 py-2">
-                <p className="text-[10px] tracking-[0.16em] text-sky-100">REGISTERED</p>
+                <p className="text-[10px] text-sky-100">רשומים</p>
                 <p className="text-lg font-semibold leading-none">{data ? data.summary.registered : "—"}</p>
               </div>
               <button
@@ -105,7 +105,7 @@ export default function Page() {
                 className="h-10 rounded-[8px] bg-[#1769AA] px-4 text-sm font-semibold text-white hover:bg-[#145c94]"
                 onClick={() => setAdding(true)}
               >
-                ADD PERSONNEL
+                הוספת עובד
               </button>
             </div>
           </div>
@@ -198,7 +198,7 @@ export default function Page() {
                       )}
                     </div>
                     <p className="mt-1 truncate text-xs text-slate-500">
-                      {employee.personnelCode}
+                      {personnelNumber(employee.personnelCode)}
                       {" · "}
                       {shown(employee.roleTitle)}
                       {" · "}
