@@ -49,8 +49,6 @@ export const AUTHORIZED_VEHICLES = [
   "ג\"ד 6 אופנוע",
 ] as const;
 
-export const WEEKDAY_LABELS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
-
 export const MONTH_LABELS = [
   "ינואר",
   "פברואר",

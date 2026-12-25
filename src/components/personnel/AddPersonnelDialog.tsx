@@ -8,7 +8,6 @@ import {
   PATROL_BODY,
   MONTH_LABELS,
   QUALIFICATIONS,
-  WEEKDAY_LABELS,
   composeDate,
   missingRequiredFields,
 } from "@/lib/workforce/personnel-form";
@@ -37,7 +36,6 @@ export function AddPersonnelDialog({ onClose, onSaved }: { onClose: () => void; 
   const [targetShifts, setTargetShifts] = useState(String(NEW_PERSONNEL_DEFAULTS.targetShifts));
   const [maxShifts, setMaxShifts] = useState(String(NEW_PERSONNEL_DEFAULTS.maxShifts));
   const [maxHours, setMaxHours] = useState(String(NEW_PERSONNEL_DEFAULTS.maxHours));
-  const [blockedWeekdays, setBlockedWeekdays] = useState<number[]>([]);
   const [canWorkNights, setCanWorkNights] = useState(false);
   const [canWorkWeekends, setCanWorkWeekends] = useState(false);
   const [sabbathObserver, setSabbathObserver] = useState(false);
@@ -85,7 +83,6 @@ export function AddPersonnelDialog({ onClose, onSaved }: { onClose: () => void; 
           targetShifts,
           maxShifts,
           maxHours,
-          blockedWeekdays,
           canWorkNights,
           canWorkWeekends,
           sabbathObserver,
@@ -177,24 +174,6 @@ export function AddPersonnelDialog({ onClose, onSaved }: { onClose: () => void; 
           <Field label="מקסימום שעות" value={maxHours} onChange={setMaxHours} />
         </div>
         <p className="mt-2 text-xs text-slate-500">דרישה מינימלית לסימון זמינות בשישי/שבת בהגשה. לא חל כשמנהל מגיש בשם העובד</p>
-
-        <fieldset className="mt-4">
-          <legend className="text-sm font-medium">אילוצים קבועים — ימים שאינו יכול לעבוד</legend>
-          <div className="mt-2 flex flex-wrap gap-3">
-            {WEEKDAY_LABELS.map((label, day) => (
-              <Check
-                key={label}
-                label={label}
-                checked={blockedWeekdays.includes(day)}
-                onChange={() =>
-                  setBlockedWeekdays((current) =>
-                    current.includes(day) ? current.filter((item) => item !== day) : [...current, day],
-                  )
-                }
-              />
-            ))}
-          </div>
-        </fieldset>
 
         <div className="mt-4 space-y-2">
           <Check label="יכול לעבוד לילות" checked={canWorkNights} onChange={setCanWorkNights} />

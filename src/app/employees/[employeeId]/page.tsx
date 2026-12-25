@@ -9,7 +9,6 @@ import {
   MONTH_LABELS,
   PATROL_BODY,
   QUALIFICATIONS,
-  WEEKDAY_LABELS,
   composeDate,
   missingRequiredFields,
   splitDate,
@@ -38,7 +37,6 @@ type Card = {
   targetShifts: number | null;
   maxShifts: number | null;
   maxHours: number | null;
-  blockedWeekdays: number[];
   canWorkNights: boolean;
   canWorkWeekends: boolean;
   sabbathObserver: boolean;
@@ -122,7 +120,6 @@ export default function Page() {
           targetShifts: card.targetShifts,
           maxShifts: card.maxShifts,
           maxHours: card.maxHours,
-          blockedWeekdays: card.blockedWeekdays,
           canWorkNights: card.canWorkNights,
           canWorkWeekends: card.canWorkWeekends,
           sabbathObserver: card.sabbathObserver,
@@ -266,28 +263,6 @@ export default function Page() {
             <Field label="מקסימום שעות" value={textNumber(card.maxHours)} disabled={!canEdit} onChange={(value) => setCard({ ...card, maxHours: value === "" ? null : Number(value) })} />
           </div>
           <p className="mt-2 text-xs text-slate-500">דרישה מינימלית לסימון זמינות בשישי/שבת בהגשה. לא חל כשמנהל מגיש בשם העובד</p>
-
-          <fieldset className="mt-4">
-            <legend className="text-sm font-medium">אילוצים קבועים — ימים שאינו יכול לעבוד</legend>
-            <div className="mt-2 flex flex-wrap gap-3">
-              {WEEKDAY_LABELS.map((label, day) => (
-                <Check
-                  key={label}
-                  label={label}
-                  checked={card.blockedWeekdays.includes(day)}
-                  disabled={!canEdit}
-                  onChange={() =>
-                    setCard({
-                      ...card,
-                      blockedWeekdays: card.blockedWeekdays.includes(day)
-                        ? card.blockedWeekdays.filter((item) => item !== day)
-                        : [...card.blockedWeekdays, day],
-                    })
-                  }
-                />
-              ))}
-            </div>
-          </fieldset>
 
           <div className="mt-4 space-y-2">
             <Check label="יכול לעבוד לילות" checked={card.canWorkNights} disabled={!canEdit} onChange={(canWorkNights) => setCard({ ...card, canWorkNights })} />
