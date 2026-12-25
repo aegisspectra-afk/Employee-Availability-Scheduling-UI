@@ -29,7 +29,7 @@ type Directory = {
 };
 
 const CONTROL =
-  "h-10 w-full rounded-[8px] border border-[#E5EAF0] bg-white px-3 text-sm text-[#0D203B] outline-none focus:border-[#1769AA]";
+  "h-8 w-full rounded-[6px] border border-[#E5EAF0] bg-white px-2 text-xs text-[#0D203B] outline-none focus:border-[#1769AA]";
 
 function shown(value: string | null | undefined) {
   return value && value.trim() ? value : "לא הוגדר";
@@ -121,8 +121,8 @@ export default function Page() {
           />
         )}
 
-        <div className="mt-4 rounded-[8px] border border-[#E5EAF0] bg-white p-3">
-          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">
+        <div className="mt-3 rounded-[8px] border border-[#E5EAF0] bg-white px-2 py-2">
+          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-5">
             <input
               className={`${CONTROL} xl:col-span-1`}
               placeholder="חיפוש עובד"
@@ -153,9 +153,9 @@ export default function Page() {
               <option value="status">מיון לפי סטטוס</option>
             </select>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <p>{rows.length} רשומות</p>
-            <label className="flex h-10 items-center gap-2">
+            <label className="flex h-7 items-center gap-1.5">
               <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
               הצגת ארכיון
             </label>
