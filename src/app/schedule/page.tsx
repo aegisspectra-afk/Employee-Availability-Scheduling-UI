@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { RosterPage } from "@/components/roster/RosterPage";
 
 export const metadata: Metadata = {
-  title: "סידור עבודה | G1",
+  title: "סידור עבודה",
   description:
     "לוח סידור עבודה שבועי לתשע יחידות סיור — משמרות, חוסרים ושיבוץ ידני",
 };

@@ -52,7 +52,7 @@ export function AssignmentLogDialog({
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
           <h2 id={titleId} className="text-base font-bold text-slate-900">
-            לוג שיבוץ
+            יומן שיבוץ
           </h2>
           <button
             type="button"

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Heebo } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
 import "./globals.css";
@@ -11,16 +12,17 @@ const heebo = Heebo({
 });
 
 export const metadata: Metadata = {
-  title: "הגשת זמינות שבועית | G1",
-  description:
-    "ממשק הגשת זמינות עובדים — אב־טיפוס מקצועי לפלטפורמת תזמון כוח אדם",
+  title: "כוח אדם",
+  description: "מערכת לניהול כוח אדם, משמרות ותפעול",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="he" dir="rtl" className={`${heebo.variable} h-full antialiased`}>
       <body className="min-h-full bg-background font-sans text-foreground">
-        <AppShell>{children}</AppShell>
+        <Suspense fallback={null}>
+          <AppShell>{children}</AppShell>
+        </Suspense>
       </body>
     </html>
   );

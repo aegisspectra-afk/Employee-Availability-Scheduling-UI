@@ -2,7 +2,7 @@ import type { ShiftType } from "../types";
 import type { CertificationId, FitLevel, SchedulingRules } from "./types";
 
 export const UNIT_NAME = "שפלה 2";
-export const SCHEDULE_TITLE = "סידור עבודה – G1 SmartShift";
+export const SCHEDULE_TITLE = "סידור עבודה";
 
 /**
  * Defaults mirror the principles of the Hours of Work and Rest Law

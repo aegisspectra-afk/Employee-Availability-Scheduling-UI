@@ -1,8 +1,194 @@
-import type { Metadata } from "next";
-import { EmptyPage } from "@/components/layout/EmptyPage";
+"use client";
 
-export const metadata: Metadata = { title: "עובדים | G1" };
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
+import { api } from "@/components/workforce/api";
+import { AddPersonnelDialog } from "@/components/personnel/AddPersonnelDialog";
+import { EMPLOYMENT_LABELS, personnelNumber } from "@/components/personnel/labels";
+
+type Employee = {
+  id: string;
+  personnelCode: string;
+  fullName: string;
+  employeeNumber: string | null;
+  roleTitle: string | null;
+  unitName: string | null;
+  employmentStatus: string | null;
+  startDate: string | null;
+  archived: boolean;
+  operationalStatus: string;
+};
+
+type Directory = {
+  employees: Employee[];
+  summary: { registered: number; available: number | null; onDuty: number };
+};
+
+const CONTROL =
+  "h-8 w-full rounded-[6px] border border-[#E5EAF0] bg-white px-2 text-xs text-[#0D203B] outline-none focus:border-[#1769AA]";
+
+function shown(value: string | null | undefined) {
+  return value && value.trim() ? value : "לא הוגדר";
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "—";
+  if (parts.length === 1) return parts[0].slice(0, 1);
+  return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`;
+}
 
 export default function Page() {
-  return <EmptyPage title="עובדים" />;
+  const [data, setData] = useState<Directory | null>(null);
+  const [query, setQuery] = useState("");
+  const [employment, setEmployment] = useState("");
+  const [sort, setSort] = useState<"name" | "start" | "status">("name");
+  const [showArchived, setShowArchived] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const router = useRouter();
+
+  async function load(archived = showArchived) {
+    const next = await api<Directory>(`/api/v1/employees${archived ? "?archived=1" : ""}`);
+    setData(next);
+  }
+
+  useEffect(() => {
+    load().catch((err) => setError(err.message));
+  }, [showArchived]);
+
+  const rows = useMemo(() => {
+    const list = (data?.employees ?? []).filter((employee) => {
+      const haystack = `${employee.fullName} ${employee.employeeNumber ?? ""} ${employee.personnelCode}`.toLowerCase();
+      if (query && !haystack.includes(query.trim().toLowerCase())) return false;
+      if (employment && (employee.employmentStatus ?? "") !== employment) return false;
+      if (!showArchived && employee.archived) return false;
+      return true;
+    });
+    return list.slice().sort((a, b) => {
+      if (sort === "start") return (a.startDate ?? "").localeCompare(b.startDate ?? "") || a.fullName.localeCompare(b.fullName, "he");
+      if (sort === "status") return (a.employmentStatus ?? "").localeCompare(b.employmentStatus ?? "") || a.fullName.localeCompare(b.fullName, "he");
+      return a.fullName.localeCompare(b.fullName, "he");
+    });
+  }, [data, query, employment, sort, showArchived]);
+
+  return (
+    <main className="min-h-dvh bg-[#F5F7FA]">
+      <div className="mx-auto w-full max-w-7xl px-4 py-5">
+        <section className="rounded-[8px] bg-[#0D203B] px-4 py-4 text-white">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold">עובדים</h1>
+              <p className="mt-1 text-xs text-sky-100">ניהול כוח אדם</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="min-w-[7.5rem] rounded-[8px] border border-white/10 bg-white/5 px-3 py-2">
+                <p className="text-[10px] text-sky-100">רשומים</p>
+                <p className="text-lg font-semibold leading-none">{data ? data.summary.registered : "—"}</p>
+              </div>
+              <button
+                type="button"
+                className="h-10 rounded-[8px] bg-[#1769AA] px-4 text-sm font-semibold text-white hover:bg-[#145c94]"
+                onClick={() => setAdding(true)}
+              >
+                הוספת עובד
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {adding && (
+          <AddPersonnelDialog
+            onClose={() => setAdding(false)}
+            onSaved={(id) => {
+              setAdding(false);
+              router.push(`/employees/${id}`);
+            }}
+          />
+        )}
+
+        <div className="mt-3 rounded-[8px] border border-[#E5EAF0] bg-white px-2 py-2">
+          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
+            <input
+              className={`${CONTROL} xl:col-span-1`}
+              placeholder="חיפוש עובד"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <select className={CONTROL} value={employment} onChange={(event) => setEmployment(event.target.value)} aria-label="סטטוס העסקה">
+              <option value="">סטטוס העסקה</option>
+              {Object.entries(EMPLOYMENT_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+            <select className={CONTROL} value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} aria-label="מיון">
+              <option value="name">מיון לפי שם</option>
+              <option value="start">מיון לפי תאריך הצטרפות</option>
+              <option value="status">מיון לפי סטטוס</option>
+            </select>
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <p>{rows.length} רשומות</p>
+            <label className="flex h-7 items-center gap-1.5">
+              <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
+              הצגת ארכיון
+            </label>
+          </div>
+        </div>
+
+        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+
+        {rows.length === 0 && (
+          <p className="mt-3 rounded-[8px] border border-[#E5EAF0] bg-white px-4 py-6 text-center text-sm text-slate-500">
+            אין רשומות להצגה
+          </p>
+        )}
+
+        <ul className="mt-3 space-y-2">
+          {rows.map((employee) => {
+            const selected = selectedId === employee.id;
+            const status = employee.employmentStatus ? EMPLOYMENT_LABELS[employee.employmentStatus] ?? "לא הוגדר" : "לא הוגדר";
+            return (
+              <li key={employee.id}>
+                <Link
+                  href={`/employees/${employee.id}`}
+                  onClick={() => setSelectedId(employee.id)}
+                  className={[
+                    "flex items-center gap-3 rounded-[8px] border bg-white px-3 py-3 transition-colors",
+                    selected ? "border-[#1769AA] bg-[#f3f8fc]" : "border-[#E5EAF0] hover:border-[#1769AA]/40 hover:bg-[#f8fbfe]",
+                  ].join(" ")}
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[#0D203B] text-sm font-semibold text-white">
+                    {initials(employee.fullName)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate font-semibold text-[#0D203B]">{employee.fullName}</p>
+                      <span className="rounded-[8px] border border-[#E5EAF0] bg-[#F5F7FA] px-2 py-0.5 text-[11px] text-slate-600">
+                        {status}
+                      </span>
+                      {employee.archived && (
+                        <span className="rounded-[8px] border border-[#E5EAF0] px-2 py-0.5 text-[11px] text-slate-500">בארכיון</span>
+                      )}
+                    </div>
+                    <p className="mt-1 truncate text-xs text-slate-500">
+                      {personnelNumber(employee.personnelCode)}
+                      {" · "}
+                      {shown(employee.roleTitle)}
+                      {" · "}
+                      {shown(employee.unitName)}
+                    </p>
+                  </div>
+                  <ChevronLeft className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </main>
+  );
 }

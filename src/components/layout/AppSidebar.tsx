@@ -2,9 +2,11 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
-import { NAV_ITEMS, isNavActive } from "./nav-items";
+import { isNavActive, navForPortal } from "./nav-items";
+import { useSession } from "@/hooks/useSession";
+import { ROLE_LABELS } from "@/lib/workforce/rbac";
 
 const SIDEBAR_SESSION_KEY = "g1-sidebar-collapsed";
 const listeners = new Set<() => void>();
@@ -31,11 +33,14 @@ function setSidebarCollapsed(collapsed: boolean) {
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user } = useSession();
   const collapsed = useSyncExternalStore(
     subscribeSidebar,
     sidebarCollapsed,
     serverSidebarCollapsed,
   );
+  const items = navForPortal(user?.portal ?? null);
 
   return (
     <aside
@@ -48,14 +53,14 @@ export function AppSidebar() {
         <div className={collapsed ? "flex flex-col items-center gap-2" : "flex items-center gap-2"}>
           <div
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-[11px] font-bold text-white"
-            aria-label="לוגו G1"
+            aria-label="סמל המערכת"
           >
-            G1
+            כ״א
           </div>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-semibold tracking-tight text-slate-900">G1</p>
-              <p className="text-xs text-slate-400">סידור עבודה</p>
+              <p className="text-lg font-semibold tracking-tight text-slate-900">כוח אדם</p>
+              <p className="text-xs text-slate-400">{user ? ROLE_LABELS[user.role] : "ניהול כוח אדם"}</p>
             </div>
           )}
           <button
@@ -77,7 +82,7 @@ export function AppSidebar() {
         aria-label="ניווט ראשי"
         className={collapsed ? "flex-1 space-y-1 overflow-y-auto px-2 py-4" : "flex-1 space-y-1 overflow-y-auto px-3 py-4"}
       >
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const active = isNavActive(pathname, href);
           return (
             <Link
@@ -89,9 +94,7 @@ export function AppSidebar() {
               className={[
                 "flex items-center rounded-xl py-2.5 text-sm transition-colors",
                 collapsed ? "justify-center px-2" : "gap-3 px-3",
-                active
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-100",
+                active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100",
               ].join(" ")}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden />
@@ -100,6 +103,22 @@ export function AppSidebar() {
           );
         })}
       </nav>
+      {user && !collapsed && (
+        <div className="border-t border-slate-100 p-4">
+          <p className="truncate text-sm font-medium text-slate-800">{user.displayName}</p>
+          <button
+            type="button"
+            className="mt-2 text-xs text-blue-700"
+            onClick={async () => {
+              await fetch("/api/v1/auth/logout", { method: "POST" });
+              router.push("/login");
+              router.refresh();
+            }}
+          >
+            יציאה
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

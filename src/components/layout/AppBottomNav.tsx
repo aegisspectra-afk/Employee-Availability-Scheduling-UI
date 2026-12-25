@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_ITEMS, isNavActive } from "./nav-items";
+import { isNavActive, navForPortal } from "./nav-items";
+import { useSession } from "@/hooks/useSession";
 
 export function AppBottomNav() {
   const pathname = usePathname();
+  const { user } = useSession();
+  const items = navForPortal(user?.portal ?? null);
 
   return (
     <nav
@@ -13,7 +16,7 @@ export function AppBottomNav() {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden"
     >
       <div className="flex overflow-x-auto [&>a]:min-w-[76px] [&>a]:flex-1 [&>a]:shrink-0 [&>a]:text-center">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const active = isNavActive(pathname, href);
           return (
             <Link

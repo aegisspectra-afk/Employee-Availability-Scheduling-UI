@@ -48,7 +48,7 @@ export function ScheduleActionBar({
         חוסרים בלבד
       </button>
       <button type="button" onClick={onOpenLog} className={activeBtn}>
-        לוג שיבוץ
+        יומן שיבוץ
       </button>
       <button type="button" onClick={onPublish} className={activeBtn}>
         {published ? "בטל פרסום" : "פרסום"}
@@ -63,9 +63,9 @@ export function ScheduleActionBar({
         type="button"
         disabled
         className={disabledBtn}
-        title="ייצוא לאקסל אינו זמין"
+        title="ייצוא לגיליון אינו זמין"
       >
-        ייצוא לאקסל
+        ייצוא לגיליון
       </button>
     </div>
   );

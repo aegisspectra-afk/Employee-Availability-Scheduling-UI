@@ -13,8 +13,8 @@ type AssignmentDialogProps = {
   instance: ShiftInstance;
   assignment?: ShiftAssignment;
   onClose: () => void;
-  onAssign: (workerId: string) => string | null;
-  onMove: (targetInstanceId: string) => string | null;
+  onAssign: (workerId: string) => string | null | Promise<string | null>;
+  onMove: (targetInstanceId: string) => string | null | Promise<string | null>;
 };
 
 export function AssignmentDialog({
@@ -138,12 +138,13 @@ export function AssignmentDialog({
                     <button
                       type="button"
                       onClick={() => {
-                        const result = onAssign(worker.id);
-                        if (result) {
-                          setError(result);
-                          return;
-                        }
-                        onClose();
+                        void Promise.resolve(onAssign(worker.id)).then((result) => {
+                          if (result) {
+                            setError(result);
+                            return;
+                          }
+                          onClose();
+                        });
                       }}
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-right text-sm font-medium text-slate-800 hover:border-blue-200"
                     >
@@ -176,12 +177,13 @@ export function AssignmentDialog({
                     <button
                       type="button"
                       onClick={() => {
-                        const result = onMove(target.id);
+                        void Promise.resolve(onMove(target.id)).then((result) => {
                         if (result) {
                           setError(result);
                           return;
                         }
                         onClose();
+                        });
                       }}
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-right hover:border-blue-200"
                     >

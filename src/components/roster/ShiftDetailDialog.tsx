@@ -29,19 +29,19 @@ type ShiftDetailDialogProps = {
   state: RosterState;
   instance: ShiftInstance;
   onClose: () => void;
-  onAssign: (workerId: string) => string | null;
-  onRemove: (assignmentId: string) => string | null;
+  onAssign: (workerId: string) => string | null | Promise<string | null>;
+  onRemove: (assignmentId: string) => string | null | Promise<string | null>;
   onMove: (assignmentId: string) => void;
   onSwap: (assignmentId: string) => void;
-  onReplace: (assignmentId: string, workerId: string) => string | null;
+  onReplace: (assignmentId: string, workerId: string) => string | null | Promise<string | null>;
   onSaveHours: (patch: {
     shiftType: ShiftType;
     startTime: string;
     endTime: string;
-  }) => string | null;
-  onSaveHeadcount: (requiredHeadcount: number) => string | null;
-  onDelete: () => string | null;
-  onApplyStructure: (structure: DayStructure) => string | null;
+  }) => string | null | Promise<string | null>;
+  onSaveHeadcount: (requiredHeadcount: number) => string | null | Promise<string | null>;
+  onDelete: () => string | null | Promise<string | null>;
+  onApplyStructure: (structure: DayStructure) => string | null | Promise<string | null>;
 };
 
 type ConfirmKind =
@@ -120,9 +120,10 @@ export function ShiftDetailDialog({
     };
   }, [confirm, onClose]);
 
-  const run = (result: string | null) => {
-    if (result) {
-      setError(result);
+  const run = async (result: string | null | Promise<string | null>) => {
+    const message = await result;
+    if (message) {
+      setError(message);
       return false;
     }
     setError(null);
@@ -205,8 +206,8 @@ export function ShiftDetailDialog({
                 {assignedNames.length === 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (run(onDelete())) {
+                    onClick={async () => {
+                      if (await run(onDelete())) {
                         setConfirm(null);
                         onClose();
                       }
@@ -247,9 +248,9 @@ export function ShiftDetailDialog({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      run(
+                      await run(
                         onSaveHours({
                           shiftType: instance.shiftType,
                           startTime,
@@ -309,8 +310,8 @@ export function ShiftDetailDialog({
                 {structurePreview.blockedNames.length === 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (run(onApplyStructure(confirm.structure))) {
+                    onClick={async () => {
+                      if (await run(onApplyStructure(confirm.structure))) {
                         setConfirm(null);
                       }
                     }}
@@ -373,7 +374,7 @@ export function ShiftDetailDialog({
                         </button>
                         <button
                           type="button"
-                          onClick={() => run(onRemove(assignment.id))}
+                          onClick={() => void run(onRemove(assignment.id))}
                           className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold"
                         >
                           הסרה
@@ -408,22 +409,26 @@ export function ShiftDetailDialog({
               title={unitWorkers.length > 0 ? "יחידת המשמרת" : null}
               rows={unitWorkers}
               onPick={(workerId) => {
-                if (replaceId) {
-                  if (run(onReplace(replaceId, workerId))) setReplaceId(null);
-                  return;
-                }
-                run(onAssign(workerId));
+                void (async () => {
+                  if (replaceId) {
+                    if (await run(onReplace(replaceId, workerId))) setReplaceId(null);
+                    return;
+                  }
+                  await run(onAssign(workerId));
+                })();
               }}
             />
             <CandidateGroup
               title={unitWorkers.length > 0 ? "שאר העובדים" : null}
               rows={otherWorkers}
               onPick={(workerId) => {
-                if (replaceId) {
-                  if (run(onReplace(replaceId, workerId))) setReplaceId(null);
-                  return;
-                }
-                run(onAssign(workerId));
+                void (async () => {
+                  if (replaceId) {
+                    if (await run(onReplace(replaceId, workerId))) setReplaceId(null);
+                    return;
+                  }
+                  await run(onAssign(workerId));
+                })();
               }}
             />
           </section>
@@ -474,7 +479,7 @@ export function ShiftDetailDialog({
             </label>
             <button
               type="button"
-              onClick={() => run(onSaveHeadcount(Number(headcount)))}
+              onClick={() => void run(onSaveHeadcount(Number(headcount)))}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold"
             >
               שמירת תקן
