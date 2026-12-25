@@ -48,6 +48,27 @@ export type EmployeeRecord = {
   archived: boolean;
   createdAt: string;
   updatedAt: string;
+  nationalId: string | null;
+  email: string | null;
+  birthDate: string | null;
+  managementRole: boolean;
+  dispatcher: boolean;
+  primaryUnit: string | null;
+  additionalUnits: string[];
+  qualifications: string[];
+  authorizedVehicles: string[];
+  seniorityYears: number | null;
+  minShifts: number | null;
+  minWeekendShifts: number | null;
+  targetShifts: number | null;
+  maxShifts: number | null;
+  maxHours: number | null;
+  blockedWeekdays: number[];
+  canWorkNights: boolean;
+  canWorkWeekends: boolean;
+  sabbathObserver: boolean;
+  laborLawExempt: boolean;
+  managerNotes: string | null;
 };
 
 export type EmploymentStatusCode = "ACTIVE" | "INACTIVE" | "ON_LEAVE" | "SUSPENDED" | "TERMINATED";

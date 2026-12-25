@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/components/workforce/api";
-import { EMPLOYMENT_LABELS, OPERATIONAL_LABELS, displayValue } from "@/components/personnel/labels";
+import { AddPersonnelDialog } from "@/components/personnel/AddPersonnelDialog";
+import { EMPLOYMENT_LABELS, displayValue } from "@/components/personnel/labels";
 
 type Employee = {
   id: string;
@@ -29,13 +30,11 @@ export default function Page() {
   const [data, setData] = useState<Directory | null>(null);
   const [query, setQuery] = useState("");
   const [employment, setEmployment] = useState("");
-  const [operational, setOperational] = useState("");
   const [role, setRole] = useState("");
   const [unitId, setUnitId] = useState("");
   const [sort, setSort] = useState<"name" | "start" | "status">("name");
   const [showArchived, setShowArchived] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [fullName, setFullName] = useState("");
   const [error, setError] = useState("");
 
   async function load(archived = showArchived) {
@@ -57,7 +56,6 @@ export default function Page() {
       const haystack = `${employee.fullName} ${employee.employeeNumber ?? ""} ${employee.personnelCode}`.toLowerCase();
       if (query && !haystack.includes(query.trim().toLowerCase())) return false;
       if (employment && (employee.employmentStatus ?? "") !== employment) return false;
-      if (operational && employee.operationalStatus !== operational) return false;
       if (role && employee.roleTitle !== role) return false;
       if (unitId && employee.homeUnitId !== unitId) return false;
       if (!showArchived && employee.archived) return false;
@@ -68,64 +66,42 @@ export default function Page() {
       if (sort === "status") return (a.employmentStatus ?? "").localeCompare(b.employmentStatus ?? "") || a.fullName.localeCompare(b.fullName, "he");
       return a.fullName.localeCompare(b.fullName, "he");
     });
-  }, [data, query, employment, operational, role, unitId, sort, showArchived]);
-
-  async function onAdd(event: FormEvent) {
-    event.preventDefault();
-    setError("");
-    try {
-      await api("/api/v1/employees", { method: "POST", body: JSON.stringify({ fullName }) });
-      setFullName("");
-      setAdding(false);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "ההוספה נכשלה.");
-    }
-  }
+  }, [data, query, employment, role, unitId, sort, showArchived]);
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6">
-      <section className="rounded-lg bg-[#0b1f3a] px-5 py-5 text-white">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className="rounded-lg bg-[#0b1f3a] px-4 py-3 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs tracking-[0.18em] text-sky-200">WORKFORCE MANAGEMENT / G1</p>
-            <h1 className="mt-1 text-3xl font-semibold">PERSONNEL</h1>
-            <p className="mt-1 text-sm text-sky-100">Workforce Management · PERSONNEL DIRECTORY · V1.0</p>
-            <p className="mt-2 text-xs text-emerald-300">SYSTEM ONLINE</p>
+            <p className="text-[10px] tracking-[0.16em] text-sky-200">WORKFORCE MANAGEMENT / G1</p>
+            <h1 className="text-lg font-semibold">PERSONNEL</h1>
           </div>
-          <button className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-[#0b1f3a]" onClick={() => setAdding((value) => !value)}>
+          <button className="rounded-md bg-white px-3 py-1.5 text-xs font-medium text-[#0b1f3a]" onClick={() => setAdding(true)}>
             ADD PERSONNEL
           </button>
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <Metric label="REGISTERED" value={data ? String(data.summary.registered) : "—"} />
-          <Metric label="AVAILABLE" value={data?.summary.available == null ? "—" : String(data.summary.available)} />
-          <Metric label="ON DUTY" value={data ? String(data.summary.onDuty) : "—"} />
+        <div className="mt-2 flex flex-wrap gap-4 text-xs text-sky-100">
+          <span>REGISTERED {data ? data.summary.registered : "—"}</span>
+          <span>AVAILABLE {data?.summary.available == null ? "—" : data.summary.available}</span>
+          <span>ON DUTY {data ? data.summary.onDuty : "—"}</span>
         </div>
       </section>
 
       {adding && (
-        <form onSubmit={onAdd} className="mt-4 flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-white p-4">
-          <input
-            className="min-w-64 flex-1 rounded-lg border border-slate-200 px-3 py-2"
-            placeholder="שם מלא בלבד"
-            value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
-          />
-          <button className="rounded-lg bg-[#0b1f3a] px-4 py-2 text-white">שמירה</button>
-          <p className="w-full text-sm text-slate-500">נוצר כרטיס עם שם בלבד. שאר השדות נשארים ריקים עד מילוי ידני.</p>
-        </form>
+        <AddPersonnelDialog
+          onClose={() => setAdding(false)}
+          onSaved={() => {
+            setAdding(false);
+            void load();
+          }}
+        />
       )}
 
-      <div className="mt-4 grid gap-2 md:grid-cols-3 xl:grid-cols-6">
+      <div className="mt-4 grid gap-2 md:grid-cols-3 xl:grid-cols-5">
         <input className="rounded-lg border border-slate-200 bg-white px-3 py-2" placeholder="חיפוש עובד..." value={query} onChange={(event) => setQuery(event.target.value)} />
         <select className="rounded-lg border border-slate-200 bg-white px-3 py-2" value={employment} onChange={(event) => setEmployment(event.target.value)}>
           <option value="">סטטוס העסקה</option>
           {Object.entries(EMPLOYMENT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-        <select className="rounded-lg border border-slate-200 bg-white px-3 py-2" value={operational} onChange={(event) => setOperational(event.target.value)}>
-          <option value="">זמינות תפעולית</option>
-          {Object.entries(OPERATIONAL_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <select className="rounded-lg border border-slate-200 bg-white px-3 py-2" value={role} onChange={(event) => setRole(event.target.value)}>
           <option value="">תפקיד</option>
@@ -143,57 +119,29 @@ export default function Page() {
       </div>
 
       <div className="mt-3 flex items-center justify-between text-sm text-slate-500">
-        <p>PERSONNEL DIRECTORY · {rows.length} RECORDS</p>
+        <p>{rows.length} רשומות</p>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
           הצגת ארכיון
         </label>
       </div>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      {data?.summary.available == null && (
-        <p className="mt-2 text-sm text-slate-500">AVAILABLE יוצג אחרי שסטטוס העסקה יאומת. שדה חסר אינו מסומן כאי־זמינות.</p>
-      )}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white">
         {rows.map((employee) => (
-          <Link key={employee.id} href={`/employees/${employee.id}`} className="rounded-lg border border-slate-200 bg-white p-4 hover:border-sky-300">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-sm font-semibold text-[#0b1f3a]">
-                {employee.fullName.slice(0, 1)}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate font-semibold text-[#0b1f3a]">{employee.fullName}</p>
-                <p className="text-xs tracking-wide text-slate-500">PERSONNEL ID · {employee.personnelCode}</p>
-              </div>
-            </div>
-            <dl className="mt-3 space-y-1 text-sm">
-              <Row label="תפקיד" value={displayValue(employee.roleTitle, "לא הוגדר")} />
-              <Row label="אזור" value={displayValue(employee.unitName, "לא הוגדר")} />
-              <Row label="העסקה" value={employee.employmentStatus ? EMPLOYMENT_LABELS[employee.employmentStatus] ?? "לא הוגדר" : "לא הוגדר"} />
-              <Row label="תפעול" value={OPERATIONAL_LABELS[employee.operationalStatus] ?? "UNKNOWN · לא ידוע"} />
-            </dl>
-            {employee.archived && <p className="mt-2 text-xs text-slate-500">בארכיון</p>}
-          </Link>
+          <li key={employee.id}>
+            <Link href={`/employees/${employee.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50">
+              <span className="font-medium text-[#0b1f3a]">{employee.fullName}</span>
+              <span className="text-xs text-slate-500">
+                {displayValue(employee.roleTitle, "לא הוגדר")}
+                {" · "}
+                {employee.employmentStatus ? EMPLOYMENT_LABELS[employee.employmentStatus] ?? "לא הוגדר" : "לא הוגדר"}
+                {employee.archived ? " · בארכיון" : ""}
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </main>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg bg-white/10 px-4 py-3">
-      <p className="text-xs tracking-wide text-sky-100">{label}</p>
-      <p className="mt-1 text-2xl font-semibold">{value}</p>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="text-left text-slate-800">{value}</dd>
-    </div>
   );
 }

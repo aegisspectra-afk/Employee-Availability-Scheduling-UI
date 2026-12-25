@@ -36,6 +36,9 @@ type Profile = {
     employmentScope: string | null;
     employmentType: string | null;
     weeklyRestDay: number | null;
+    email: string | null;
+    birthDate: string | null;
+    qualifications: string[];
     archived: boolean;
     operationalStatus: string;
   };
@@ -127,6 +130,8 @@ export default function Page() {
             <Field label="מספר עובד" value={draft.employeeNumber ?? ""} disabled={!data.canEdit} onChange={(value) => setDraft({ ...draft, employeeNumber: value })} />
             <ReadField label="תעודת זהות" value={draft.nationalId} />
             <Field label="טלפון" value={draft.personalPhone ?? ""} disabled={!data.canEdit} onChange={(value) => setDraft({ ...draft, personalPhone: value })} />
+            <ReadField label='דוא"ל' value={draft.email ?? "לא הוזן"} />
+            <ReadField label="תאריך יום הולדת" value={draft.birthDate ?? "לא הוזן"} />
             <Field label="טלפון מבצעי" value={draft.operationalPhone ?? ""} disabled={!data.canEdit} onChange={(value) => setDraft({ ...draft, operationalPhone: value })} />
             <Field label="כתובת" value={draft.homeAddress ?? ""} disabled={!data.canEdit} onChange={(value) => setDraft({ ...draft, homeAddress: value })} />
             {draft.canViewEmergencyContact ? (
@@ -178,9 +183,17 @@ export default function Page() {
 
         {tab === "qualifications" && (
           <div>
-            <p className="text-sm font-medium tracking-wide text-[#0b1f3a]">PENDING APPROVAL</p>
-            <p className="mt-2 text-sm text-slate-600">QUALIFICATIONS · NOT CONFIGURED</p>
-            <p className="mt-2 text-sm text-slate-500">קטגוריות הכשרה יופעלו לאחר אישור מנהל המערכת. בשלב זה לא נוצרות קטגוריות ולא מוסקת כשירות.</p>
+            {(draft.qualifications ?? []).length > 0 ? (
+              <ul className="space-y-1 text-sm">
+                {draft.qualifications.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            ) : (
+              <>
+                <p className="text-sm font-medium tracking-wide text-[#0b1f3a]">PENDING APPROVAL</p>
+                <p className="mt-2 text-sm text-slate-600">QUALIFICATIONS · NOT CONFIGURED</p>
+                <p className="mt-2 text-sm text-slate-500">לא נבחרו כישורים והסמכות לכרטיס זה.</p>
+              </>
+            )}
           </div>
         )}
 

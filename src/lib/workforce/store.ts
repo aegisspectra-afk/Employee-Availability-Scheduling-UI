@@ -37,6 +37,27 @@ function normalize(state: WorkforceState): WorkforceState {
     employee.emergencyContact ??= null;
     employee.directManagerId ??= null;
     employee.archived ??= false;
+    employee.nationalId ??= null;
+    employee.email ??= null;
+    employee.birthDate ??= null;
+    employee.managementRole ??= false;
+    employee.dispatcher ??= false;
+    employee.primaryUnit ??= null;
+    employee.additionalUnits ??= [];
+    employee.qualifications ??= [];
+    employee.authorizedVehicles ??= [];
+    employee.seniorityYears ??= null;
+    employee.minShifts ??= null;
+    employee.minWeekendShifts ??= null;
+    employee.targetShifts ??= null;
+    employee.maxShifts ??= null;
+    employee.maxHours ??= null;
+    employee.blockedWeekdays ??= [];
+    employee.canWorkNights ??= false;
+    employee.canWorkWeekends ??= false;
+    employee.sabbathObserver ??= false;
+    employee.laborLawExempt ??= false;
+    employee.managerNotes ??= null;
   });
   for (const row of state.attendance) {
     row.absent ??= false;
