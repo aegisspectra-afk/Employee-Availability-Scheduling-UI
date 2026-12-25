@@ -6,6 +6,7 @@ import {
   AUTHORIZED_VEHICLES,
   NEW_PERSONNEL_DEFAULTS,
   PATROL_BODY,
+  MONTH_LABELS,
   QUALIFICATIONS,
   WEEKDAY_LABELS,
   composeDate,
@@ -16,7 +17,7 @@ type DateParts = { day: string; month: string; year: string };
 
 const EMPTY_DATE: DateParts = { day: "", month: "", year: "" };
 
-export function AddPersonnelDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+export function AddPersonnelDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (id: string) => void }) {
   const [fullName, setFullName] = useState("");
   const [nationalId, setNationalId] = useState("");
   const [email, setEmail] = useState("");
@@ -62,7 +63,7 @@ export function AddPersonnelDialog({ onClose, onSaved }: { onClose: () => void; 
     setBusy(true);
     setError("");
     try {
-      await api("/api/v1/employees", {
+      const created = await api<{ id: string }>("/api/v1/employees", {
         method: "POST",
         body: JSON.stringify({
           fullName,
@@ -93,7 +94,7 @@ export function AddPersonnelDialog({ onClose, onSaved }: { onClose: () => void; 
           managerNotes,
         }),
       });
-      onSaved();
+      onSaved(created.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "השמירה נכשלה.");
     } finally {
@@ -263,7 +264,7 @@ function DateFields({
         </select>
         <select aria-label={`${label} חודש`} className="rounded-lg border border-slate-200 px-3 py-2" value={value.month} onChange={(event) => onChange({ ...value, month: event.target.value })}>
           <option value="">חודש</option>
-          {Array.from({ length: 12 }, (_, index) => String(index + 1)).map((month) => <option key={month} value={month}>{month}</option>)}
+          {MONTH_LABELS.map((month, index) => <option key={month} value={String(index + 1)}>{month}</option>)}
         </select>
         <select aria-label={`${label} שנה`} className="rounded-lg border border-slate-200 px-3 py-2" value={value.year} onChange={(event) => onChange({ ...value, year: event.target.value })}>
           <option value="">שנה</option>

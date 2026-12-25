@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { api } from "@/components/workforce/api";
 import { AddPersonnelDialog } from "@/components/personnel/AddPersonnelDialog";
@@ -52,6 +53,7 @@ export default function Page() {
   const [adding, setAdding] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const router = useRouter();
 
   async function load(archived = showArchived) {
     const next = await api<Directory>(`/api/v1/employees${archived ? "?archived=1" : ""}`);
@@ -112,9 +114,9 @@ export default function Page() {
         {adding && (
           <AddPersonnelDialog
             onClose={() => setAdding(false)}
-            onSaved={() => {
+            onSaved={(id) => {
               setAdding(false);
-              void load();
+              router.push(`/employees/${id}`);
             }}
           />
         )}

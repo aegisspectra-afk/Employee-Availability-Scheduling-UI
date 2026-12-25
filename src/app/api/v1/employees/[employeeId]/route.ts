@@ -9,6 +9,8 @@ import {
 } from "@/lib/workforce/personnel";
 import { audit, getState, updateState } from "@/lib/workforce/store";
 import { durationHours } from "@/lib/workforce/time";
+import { isValidIsraeliNationalId, normalizeNationalId } from "@/lib/workforce/israeli-id";
+import { AUTHORIZED_VEHICLES, PATROL_BODY, QUALIFICATIONS } from "@/lib/workforce/personnel-form";
 
 function canSeeEmployee(user: { role: string; employeeId: string | null; organizationIds: string[]; unitIds: string[] }, employee: { id: string; organizationId: string; homeUnitId: string | null }) {
   if (user.employeeId === employee.id) return true;
@@ -62,7 +64,7 @@ export async function GET(_: Request, context: { params: Promise<{ employeeId: s
       personnelCode: employee.personnelCode,
       fullName: employee.fullName,
       employeeNumber: employee.employeeNumber,
-      nationalId: maskNationalId(employee.nationalIdPresent),
+      nationalId: isManagementRole(user.role) ? employee.nationalId ?? "" : maskNationalId(employee.nationalIdPresent),
       personalPhone: employee.personalPhone,
       operationalPhone: employee.operationalPhone,
       operationalPhoneApproved: employee.operationalPhoneApproved,
@@ -81,7 +83,25 @@ export async function GET(_: Request, context: { params: Promise<{ employeeId: s
       weeklyRestDay: employee.weeklyRestDay,
       email: employee.email,
       birthDate: employee.birthDate,
+      managementRole: Boolean(employee.managementRole),
+      dispatcher: Boolean(employee.dispatcher),
+      primaryUnit: employee.primaryUnit,
+      additionalUnits: employee.additionalUnits ?? [],
       qualifications: employee.qualifications ?? [],
+      authorizedVehicles: employee.authorizedVehicles ?? [],
+      seniorityYears: employee.seniorityYears,
+      minShifts: employee.minShifts,
+      minWeekendShifts: employee.minWeekendShifts,
+      targetShifts: employee.targetShifts,
+      maxShifts: employee.maxShifts,
+      maxHours: employee.maxHours,
+      blockedWeekdays: employee.blockedWeekdays ?? [],
+      canWorkNights: Boolean(employee.canWorkNights),
+      canWorkWeekends: Boolean(employee.canWorkWeekends),
+      sabbathObserver: Boolean(employee.sabbathObserver),
+      laborLawExempt: Boolean(employee.laborLawExempt),
+      managerNotes: employee.managerNotes,
+      active: normalizeEmploymentStatus(employee.employmentStatus) === "ACTIVE",
       archived: employee.archived,
       operationalStatus: operationalStatus(state, employee),
       createdAt: employee.createdAt,
@@ -113,9 +133,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ emplo
     return NextResponse.json({ error: { message: "אין הרשאה." } }, { status: 403 });
   }
   const { employeeId } = await context.params;
-  const body = (await request.json()) as Record<string, string | boolean | number | null>;
+  const body = (await request.json()) as Record<string, unknown>;
+  if ("nationalId" in body) {
+    const raw = typeof body.nationalId === "string" ? body.nationalId.trim() : "";
+    const nationalId = raw ? normalizeNationalId(raw) : "";
+    if (nationalId && !isValidIsraeliNationalId(nationalId)) {
+      return NextResponse.json({ error: { message: "מספר תעודת הזהות אינו תקין." } }, { status: 400 });
+    }
+  }
   let found = false;
   let forbidden = false;
+  let invalid: string | null = null;
   updateState((state) => {
     const employee = state.employees.find((item) => item.id === employeeId);
     if (!employee) return;
@@ -148,6 +176,52 @@ export async function PATCH(request: Request, context: { params: Promise<{ emplo
         (employee[field] as string | null) = value === "" || value === null ? null : String(value);
       }
     }
+    const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+    const numberOrNull = (value: unknown) => {
+      if (value === "" || value === null || value === undefined) return null;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+    const picked = (value: unknown, allowed: readonly string[]) =>
+      Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && allowed.includes(item)) : [];
+    if ("nationalId" in body) {
+      const nationalId = text(body.nationalId) ? normalizeNationalId(text(body.nationalId)) : "";
+      if (nationalId && !isValidIsraeliNationalId(nationalId)) {
+        invalid = "מספר תעודת הזהות אינו תקין.";
+        return;
+      }
+      employee.nationalId = nationalId || null;
+      employee.nationalIdPresent = Boolean(nationalId);
+    }
+    if ("email" in body) employee.email = text(body.email) || null;
+    if ("birthDate" in body) employee.birthDate = text(body.birthDate) || null;
+    if ("managementRole" in body) employee.managementRole = Boolean(body.managementRole);
+    if ("dispatcher" in body) employee.dispatcher = Boolean(body.dispatcher);
+    if ("managementRole" in body || "dispatcher" in body) {
+      const nextRole = [employee.managementRole ? "תפקיד ניהולי" : "", employee.dispatcher ? "מוקדן" : ""].filter(Boolean).join(" · ");
+      if (nextRole) employee.roleTitle = nextRole;
+    }
+    if ("primaryUnit" in body) employee.primaryUnit = text(body.primaryUnit) === PATROL_BODY ? PATROL_BODY : null;
+    if ("additionalUnits" in body) employee.additionalUnits = picked(body.additionalUnits, [PATROL_BODY]);
+    if ("qualifications" in body) employee.qualifications = picked(body.qualifications, QUALIFICATIONS);
+    if ("authorizedVehicles" in body) employee.authorizedVehicles = picked(body.authorizedVehicles, AUTHORIZED_VEHICLES);
+    if ("seniorityYears" in body) employee.seniorityYears = numberOrNull(body.seniorityYears);
+    if ("minShifts" in body) employee.minShifts = numberOrNull(body.minShifts);
+    if ("minWeekendShifts" in body) employee.minWeekendShifts = numberOrNull(body.minWeekendShifts);
+    if ("targetShifts" in body) employee.targetShifts = numberOrNull(body.targetShifts);
+    if ("maxShifts" in body) employee.maxShifts = numberOrNull(body.maxShifts);
+    if ("maxHours" in body) employee.maxHours = numberOrNull(body.maxHours);
+    if ("blockedWeekdays" in body) {
+      employee.blockedWeekdays = Array.isArray(body.blockedWeekdays)
+        ? body.blockedWeekdays.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6)
+        : [];
+    }
+    if ("canWorkNights" in body) employee.canWorkNights = Boolean(body.canWorkNights);
+    if ("canWorkWeekends" in body) employee.canWorkWeekends = Boolean(body.canWorkWeekends);
+    if ("sabbathObserver" in body) employee.sabbathObserver = Boolean(body.sabbathObserver);
+    if ("laborLawExempt" in body) employee.laborLawExempt = Boolean(body.laborLawExempt);
+    if ("managerNotes" in body) employee.managerNotes = text(body.managerNotes) || null;
+    if ("active" in body) employee.employmentStatus = body.active ? "ACTIVE" : "INACTIVE";
     if ("fullName" in body && typeof body.fullName === "string" && body.fullName.trim()) {
       employee.fullName = body.fullName.trim();
     }
@@ -171,6 +245,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ emplo
     if ("homeUnitId" in body) audit(state, user.userId, "employee_unit", employee.id);
     employee.updatedAt = new Date().toISOString();
   });
+  if (invalid) return NextResponse.json({ error: { message: invalid } }, { status: 400 });
   if (forbidden) return NextResponse.json({ error: { message: "אין הרשאה." } }, { status: 403 });
   if (!found) return NextResponse.json({ error: { message: "לא נמצא." } }, { status: 404 });
   return NextResponse.json({ ok: true });

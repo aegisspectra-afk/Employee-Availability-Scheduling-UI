@@ -51,6 +51,27 @@ export const AUTHORIZED_VEHICLES = [
 
 export const WEEKDAY_LABELS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 
+export const MONTH_LABELS = [
+  "ינואר",
+  "פברואר",
+  "מרץ",
+  "אפריל",
+  "מאי",
+  "יוני",
+  "יולי",
+  "אוגוסט",
+  "ספטמבר",
+  "אוקטובר",
+  "נובמבר",
+  "דצמבר",
+];
+
+export function splitDate(value: string | null | undefined): { day: string; month: string; year: string } {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return { day: "", month: "", year: "" };
+  const [year, month, day] = value.split("-");
+  return { day: String(Number(day)), month: String(Number(month)), year };
+}
+
 export const NEW_PERSONNEL_DEFAULTS = {
   minShifts: 3,
   minWeekendShifts: 0,
