@@ -391,12 +391,13 @@ export function RosterPage() {
             onToggleShortageOnly={() => setShortageOnly((value) => !value)}
             onOpenLog={() => setLogOpen(true)}
             onPublish={() => {
-              const error = publishWeek(!published);
-              if (error) {
-                showToast(error, "error");
-                return;
-              }
-              showToast(published ? "הפרסום המקומי בוטל" : "הסידור פורסם מקומית");
+              void publishWeek(!published).then((error) => {
+                if (error) {
+                  showToast(error, "error");
+                  return;
+                }
+                showToast("הסידור פורסם");
+              });
             }}
             onReset={() => setResetOpen(true)}
           />
@@ -409,8 +410,7 @@ export function RosterPage() {
               <button
                 type="button"
                 onClick={() => {
-                  applyTemplates();
-                  showToast("התבניות הוחלו על השבוע");
+                  void applyTemplates().then(() => showToast("התבניות הוחלו על השבוע"));
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
               >
@@ -484,21 +484,23 @@ export function RosterPage() {
               setOpenShiftId(instance.id);
             }}
             onDropWorker={(instanceId, workerId) => {
-              const error = tryAssign(instanceId, workerId);
-              if (error) {
-                showToast(error, "error");
-                return;
-              }
-              showToast("העובד שובץ במשמרת");
+              void tryAssign(instanceId, workerId).then((error) => {
+                if (error) {
+                  showToast(error, "error");
+                  return;
+                }
+                showToast("העובד שובץ במשמרת");
+              });
             }}
             onCreate={(unitId, startDate) => setCreateTarget({ unitId, startDate })}
             onAddSameType={(unitId, startDate, shiftType) => {
-              const error = addSameTypeShift(unitId, startDate, shiftType);
-              if (error) {
-                showToast(error, "error");
-                return;
-              }
-              showToast("נוספה משמרת נוספת לתאריך זה");
+              void addSameTypeShift(unitId, startDate, shiftType).then((error) => {
+                if (error) {
+                  showToast(error, "error");
+                  return;
+                }
+                showToast("נוספה משמרת נוספת לתאריך זה");
+              });
             }}
           />
           <SpecialDutyBoard
@@ -547,13 +549,14 @@ export function RosterPage() {
           templates={state.templates}
           onClose={() => setCreateTarget(null)}
           onSave={(value: ShiftDialogValue) => {
-            const error = createShift({ ...createTarget, ...value });
-            if (error) {
-              showToast(error);
-              return;
-            }
-            setCreateTarget(null);
-            showToast("המשמרת נוספה לתאריך זה");
+            void createShift({ ...createTarget, ...value }).then((error) => {
+              if (error) {
+                showToast(error);
+                return;
+              }
+              setCreateTarget(null);
+              showToast("המשמרת נוספה לתאריך זה");
+            });
           }}
         />
       )}
@@ -566,22 +569,24 @@ export function RosterPage() {
           instance={editTarget}
           onClose={() => setEditTarget(null)}
           onSave={(value: ShiftDialogValue) => {
-            const error = editShift(editTarget.id, value);
-            if (error) {
-              showToast(error);
-              return;
-            }
-            setEditTarget(null);
-            showToast("שעות המשמרת עודכנו לתאריך זה בלבד");
+            void editShift(editTarget.id, value).then((error) => {
+              if (error) {
+                showToast(error);
+                return;
+              }
+              setEditTarget(null);
+              showToast("שעות המשמרת עודכנו לתאריך זה בלבד");
+            });
           }}
           onCancelShift={() => {
-            const error = cancelShift(editTarget.id);
-            if (error) {
-              showToast(error);
-              return;
-            }
-            setEditTarget(null);
-            showToast("המשמרת בוטלה בתאריך זה");
+            void cancelShift(editTarget.id).then((error) => {
+              if (error) {
+                showToast(error);
+                return;
+              }
+              setEditTarget(null);
+              showToast("המשמרת בוטלה בתאריך זה");
+            });
           }}
         />
       )}
@@ -640,14 +645,14 @@ export function RosterPage() {
           state={state}
           instance={openShift}
           onClose={() => setOpenShiftId(null)}
-          onAssign={(workerId) => {
-            const error = tryAssign(openShift.id, workerId);
+          onAssign={async (workerId) => {
+            const error = await tryAssign(openShift.id, workerId);
             if (error) return error;
             showToast("העובד שובץ במשמרת");
             return null;
           }}
-          onRemove={(assignmentId) => {
-            const error = tryRemove(assignmentId);
+          onRemove={async (assignmentId) => {
+            const error = await tryRemove(assignmentId);
             if (error) return error;
             showToast("העובד הוסר מהמשמרת");
             return null;
@@ -659,32 +664,32 @@ export function RosterPage() {
             setSwapConfirm(null);
             setSwapAssignmentId(assignmentId);
           }}
-          onReplace={(assignmentId, workerId) => {
-            const error = tryReplace(assignmentId, workerId);
+          onReplace={async (assignmentId, workerId) => {
+            const error = await tryReplace(assignmentId, workerId);
             if (error) return error;
             showToast("העובד הוחלף במשמרת");
             return null;
           }}
-          onSaveHours={(patch) => {
-            const error = editShift(openShift.id, patch);
+          onSaveHours={async (patch) => {
+            const error = await editShift(openShift.id, patch);
             if (error) return error;
             showToast("שעות המשמרת עודכנו לתאריך זה בלבד");
             return null;
           }}
-          onSaveHeadcount={(requiredHeadcount) => {
-            const error = changeHeadcount(openShift.id, requiredHeadcount);
+          onSaveHeadcount={async (requiredHeadcount) => {
+            const error = await changeHeadcount(openShift.id, requiredHeadcount);
             if (error) return error;
             showToast("התקן עודכן");
             return null;
           }}
-          onDelete={() => {
-            const error = cancelShift(openShift.id);
+          onDelete={async () => {
+            const error = await cancelShift(openShift.id);
             if (error) return error;
             showToast("המשמרת נמחקה");
             return null;
           }}
-          onApplyStructure={(structure) => {
-            const error = applyStructure(
+          onApplyStructure={async (structure) => {
+            const error = await applyStructure(
               openShift.unitId,
               openShift.startDate,
               structure,
@@ -704,8 +709,8 @@ export function RosterPage() {
           assignment={moveAssignmentRecord}
           onClose={() => setAssignTarget(null)}
           onAssign={() => "המשמרת לא נמצאה"}
-          onMove={(targetInstanceId) => {
-            const error = tryMove(moveAssignmentRecord.id, targetInstanceId);
+          onMove={async (targetInstanceId) => {
+            const error = await tryMove(moveAssignmentRecord.id, targetInstanceId);
             if (error) return error;
             showToast("העובד הועבר למשמרת");
             return null;
@@ -741,9 +746,14 @@ export function RosterPage() {
           weekLabel={formatWeekRange(weekId)}
           onClose={() => setResetOpen(false)}
           onConfirm={() => {
-            resetWeek();
-            setResetOpen(false);
-            showToast("הסידור אופס לשבוע הנבחר");
+            void resetWeek().then((error) => {
+              if (error) {
+                showToast(error, "error");
+                return;
+              }
+              setResetOpen(false);
+              showToast("הסידור אופס לשבוע הנבחר");
+            });
           }}
         />
       )}
@@ -831,21 +841,22 @@ export function RosterPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const error = tryRelocate(
+                  void tryRelocate(
                     swapAssignment.id,
                     swapConfirm.targetInstanceId,
                     swapConfirm.targetAssignmentId,
-                  );
-                  if (error) {
-                    showToast(error, "error");
-                    return;
-                  }
-                  cancelSwap();
-                  showToast(
-                    swapConfirm.targetAssignmentId
-                      ? "העובדים הוחלפו"
-                      : "העובד הועבר למשמרת",
-                  );
+                  ).then((error) => {
+                    if (error) {
+                      showToast(error, "error");
+                      return;
+                    }
+                    cancelSwap();
+                    showToast(
+                      swapConfirm.targetAssignmentId
+                        ? "העובדים הוחלפו"
+                        : "העובד הועבר למשמרת",
+                    );
+                  });
                 }}
                 className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white"
               >

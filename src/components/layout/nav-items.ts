@@ -4,7 +4,6 @@ import {
   Building2,
   CalendarCheck,
   CalendarDays,
-  CalendarRange,
   ClipboardList,
   Clock3,
   LayoutDashboard,
@@ -25,7 +24,7 @@ export type NavItem = {
 
 export const MANAGEMENT_NAV: NavItem[] = [
   { href: "/", label: "דשבורד", icon: LayoutDashboard },
-  { href: "/general-schedule", label: "סידור כללי", icon: CalendarRange },
+  { href: "/schedule", label: "סידור עבודה", icon: ClipboardList },
   { href: "/employees", label: "עובדים", icon: Users },
   { href: "/units", label: "יחידות", icon: Building2 },
   { href: "/requests", label: "זמינות", icon: CalendarCheck },
