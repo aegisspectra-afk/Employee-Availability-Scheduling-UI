@@ -24,6 +24,11 @@ function employeeFromName(fullName: string, index: number, now: string): Employe
     employmentType: null,
     weeklyRestDay: null,
     userId: null,
+    personnelCode: `P-${String(index + 1).padStart(3, "0")}`,
+    homeAddress: null,
+    emergencyContact: null,
+    directManagerId: null,
+    archived: false,
     createdAt: now,
     updatedAt: now,
   };

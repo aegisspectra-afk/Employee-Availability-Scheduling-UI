@@ -34,7 +34,15 @@ export function evaluateAssignment(
     findings.push({ ruleId: "shift.cancelled", status: "BLOCK", message: "המשמרת מבוטלת." });
   }
 
-  if (employee.employmentStatus && employee.employmentStatus !== "active") {
+  if (employee.archived) {
+    findings.push({ ruleId: "employee.archived", status: "BLOCK", message: "העובד בארכיון." });
+  }
+
+  if (
+    employee.employmentStatus &&
+    employee.employmentStatus !== "active" &&
+    employee.employmentStatus !== "ACTIVE"
+  ) {
     findings.push({ ruleId: "employee.inactive", status: "BLOCK", message: "העובד אינו פעיל." });
   }
 

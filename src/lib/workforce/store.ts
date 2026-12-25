@@ -30,9 +30,14 @@ function normalize(state: WorkforceState): WorkforceState {
       ...state.laborRules,
     },
   ];
-  for (const employee of state.employees) {
+  state.employees.forEach((employee, index) => {
     employee.weeklyRestDay ??= null;
-  }
+    employee.personnelCode ||= `P-${String(index + 1).padStart(3, "0")}`;
+    employee.homeAddress ??= null;
+    employee.emergencyContact ??= null;
+    employee.directManagerId ??= null;
+    employee.archived ??= false;
+  });
   for (const row of state.attendance) {
     row.absent ??= false;
   }

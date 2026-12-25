@@ -41,9 +41,18 @@ export type EmployeeRecord = {
   employmentType: string | null;
   weeklyRestDay: number | null;
   userId: string | null;
+  personnelCode: string;
+  homeAddress: string | null;
+  emergencyContact: string | null;
+  directManagerId: string | null;
+  archived: boolean;
   createdAt: string;
   updatedAt: string;
 };
+
+export type EmploymentStatusCode = "ACTIVE" | "INACTIVE" | "ON_LEAVE" | "SUSPENDED" | "TERMINATED";
+
+export type OperationalStatusCode = "AVAILABLE" | "ASSIGNED" | "ON_DUTY" | "UNAVAILABLE" | "UNKNOWN";
 
 export type UnitRecord = {
   id: string;

@@ -48,7 +48,10 @@ export async function GET() {
   return NextResponse.json({
     namedEmployees: scopedEmployeeIds.size,
     activeEmployees: state.employees.filter(
-      (item) => scopedEmployeeIds.has(item.id) && item.employmentStatus === "active",
+      (item) =>
+        scopedEmployeeIds.has(item.id) &&
+        !item.archived &&
+        (item.employmentStatus === "active" || item.employmentStatus === "ACTIVE"),
     ).length,
     onDuty: onDuty.length,
     staffedShifts,
