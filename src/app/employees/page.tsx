@@ -44,7 +44,6 @@ export default function Page() {
   const [data, setData] = useState<Directory | null>(null);
   const [query, setQuery] = useState("");
   const [employment, setEmployment] = useState("");
-  const [role, setRole] = useState("");
   const [sort, setSort] = useState<"name" | "start" | "status">("name");
   const [showArchived, setShowArchived] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -61,17 +60,11 @@ export default function Page() {
     load().catch((err) => setError(err.message));
   }, [showArchived]);
 
-  const roles = useMemo(
-    () => [...new Set((data?.employees ?? []).map((employee) => employee.roleTitle).filter(Boolean))] as string[],
-    [data],
-  );
-
   const rows = useMemo(() => {
     const list = (data?.employees ?? []).filter((employee) => {
       const haystack = `${employee.fullName} ${employee.employeeNumber ?? ""} ${employee.personnelCode}`.toLowerCase();
       if (query && !haystack.includes(query.trim().toLowerCase())) return false;
       if (employment && (employee.employmentStatus ?? "") !== employment) return false;
-      if (role && employee.roleTitle !== role) return false;
       if (!showArchived && employee.archived) return false;
       return true;
     });
@@ -80,7 +73,7 @@ export default function Page() {
       if (sort === "status") return (a.employmentStatus ?? "").localeCompare(b.employmentStatus ?? "") || a.fullName.localeCompare(b.fullName, "he");
       return a.fullName.localeCompare(b.fullName, "he");
     });
-  }, [data, query, employment, role, sort, showArchived]);
+  }, [data, query, employment, sort, showArchived]);
 
   return (
     <main className="min-h-dvh bg-[#F5F7FA]">
@@ -118,7 +111,7 @@ export default function Page() {
         )}
 
         <div className="mt-3 rounded-[8px] border border-[#E5EAF0] bg-white px-2 py-2">
-          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
             <input
               className={`${CONTROL} xl:col-span-1`}
               placeholder="חיפוש עובד"
@@ -129,12 +122,6 @@ export default function Page() {
               <option value="">סטטוס העסקה</option>
               {Object.entries(EMPLOYMENT_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-            <select className={CONTROL} value={role} onChange={(event) => setRole(event.target.value)} aria-label="תפקיד">
-              <option value="">תפקיד</option>
-              {roles.map((item) => (
-                <option key={item} value={item}>{item}</option>
               ))}
             </select>
             <select className={CONTROL} value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} aria-label="מיון">
